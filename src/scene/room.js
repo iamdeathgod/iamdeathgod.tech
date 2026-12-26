@@ -6,19 +6,19 @@ import {
   createDeskWoodTexture,
   createFloorTexture,
   createLampPoolTexture,
-  createNightSkyTexture,
   createPosterTexture,
   createRainTexture,
   createRugTexture,
   createSteamTexture,
   createWallTexture,
+  createWindowSkyDisplay,
 } from './textures.js';
 import { createSafeBox } from './safeboxAnim.js';
 
 /**
- * Builds the entire low-poly night workshop room using primitive geometries,
+ * Builds the entire low-poly workshop room using primitive geometries,
  * procedural canvas textures, fake radial contact shadows (no real-time shadow maps),
- * and zero post-processing.
+ * and zero post-processing. Supports dynamic night/day theme switching.
  */
 export function buildWorkshopRoom(theme) {
   const root = new THREE.Group();
@@ -30,11 +30,14 @@ export function buildWorkshopRoom(theme) {
   const deskWoodTex = createDeskWoodTexture();
   const wallBackTex = createWallTexture('#293446');
   const wallSideTex = createWallTexture('#212b3b');
+  const wallBackDayTex = createWallTexture('#dad2c4');
+  const wallSideDayTex = createWallTexture('#cfc6b7');
   const contactShadowTex = createContactShadowTexture();
   const lampPoolTex = createLampPoolTexture();
   const steamTex = createSteamTexture();
   const rainTex = createRainTexture();
-  const nightSkyTex = createNightSkyTexture(theme.windowSkyTop, theme.windowSkyBottom);
+  const windowSky = createWindowSkyDisplay();
+  windowSky.render('night', theme.windowSkyTop, theme.windowSkyBottom);
   const crtDisplay = createCrtDisplay();
   const rugTex = createRugTexture();
   const corkTex = createCorkTexture();
@@ -185,7 +188,7 @@ export function buildWorkshopRoom(theme) {
   // Exterior night sky plane set slightly behind frame
   const skyPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(winW + 0.1, winH + 0.1),
-    new THREE.MeshBasicMaterial({ map: nightSkyTex })
+    new THREE.MeshBasicMaterial({ map: windowSky.texture })
   );
   skyPlane.position.z = -0.22;
   winGroup.add(skyPlane);
@@ -748,6 +751,63 @@ export function buildWorkshopRoom(theme) {
   switchGroup.add(switchHit);
   registerHit(switchHit, 'theme', [2.18, 1.32, -2.10]);
 
+  let currentThemeMode = 'night';
+  let baseLampIntensity = theme.lampIntensity;
+
+  function setTheme(mode, nextTheme) {
+    currentThemeMode = mode === 'day' ? 'day' : 'night';
+    baseLampIntensity = nextTheme.lampIntensity;
+
+    hemi.color.setHex(nextTheme.hemiSky);
+    hemi.groundColor.setHex(nextTheme.hemiGround);
+    hemi.intensity = nextTheme.hemiIntensity;
+
+    ambient.color.setHex(nextTheme.ambient);
+    ambient.intensity = nextTheme.ambientIntensity;
+
+    lampPoint.color.setHex(nextTheme.lampLight);
+    lampPoint.intensity = baseLampIntensity;
+
+    heroFill.color.setHex(nextTheme.heroFillColor);
+    heroFill.intensity = nextTheme.heroFillIntensity;
+
+    moonDir.color.setHex(nextTheme.moonLight);
+    moonDir.intensity = nextTheme.moonIntensity;
+
+    windowBounce.color.setHex(nextTheme.windowBounceColor);
+    windowBounce.intensity = nextTheme.windowBounceIntensity;
+
+    moonWash.material.color.setHex(nextTheme.moonWashColor);
+    moonWash.material.opacity = nextTheme.moonWashOpacity;
+
+    rainMat.opacity = nextTheme.rainOpacity;
+
+    bulb.material.color.setHex(nextTheme.lampShadeGlow);
+    lampPool.material.opacity = nextTheme.lampPoolOpacity;
+
+    backWallMat.map = currentThemeMode === 'day' ? wallBackDayTex : wallBackTex;
+    backWallMat.color.setHex(0xffffff);
+    backWallMat.needsUpdate = true;
+
+    sideWallMat.map = currentThemeMode === 'day' ? wallSideDayTex : wallSideTex;
+    sideWallMat.color.setHex(0xffffff);
+    sideWallMat.needsUpdate = true;
+
+    floorMat.color.setHex(nextTheme.floorTint);
+    trimMat.color.setHex(nextTheme.baseboard);
+
+    windowSky.render(currentThemeMode, nextTheme.windowSkyTop, nextTheme.windowSkyBottom);
+
+    // Flip physical toggle switch lever (up = day, down = night)
+    if (currentThemeMode === 'day') {
+      switchToggle.position.y = 0.008;
+      switchToggle.rotation.x = -0.25;
+    } else {
+      switchToggle.position.y = -0.008;
+      switchToggle.rotation.x = 0.25;
+    }
+  }
+
   // --- Ambient Animation Update ---
   function updateAmbient(dt, time, reducedMotion) {
     // Update reactive keyboard key springs (always responsive even with reduced motion)
@@ -770,8 +830,8 @@ export function buildWorkshopRoom(theme) {
     }
 
     // Rain falling steadily across window pane
-    rainTex.offset.y += dt * 0.55;
-    rainTex.offset.x -= dt * 0.08;
+    rainTex.offset.y += dt * (currentThemeMode === 'day' ? 0.32 : 0.55);
+    rainTex.offset.x -= dt * 0.06;
 
     // Gentle steam rising & curling from coffee mug
     for (const w of steamWisps) {
@@ -782,8 +842,11 @@ export function buildWorkshopRoom(theme) {
       w.mat.opacity = Math.sin(p * Math.PI) * 0.34;
     }
 
-    // Very subtle tungsten filament breath (calm, never flickers)
-    lampPoint.intensity = 4.35 + Math.sin(time * 0.9) * 0.12;
+    // Very subtle tungsten filament breath at night only
+    lampPoint.intensity =
+      currentThemeMode === 'night'
+        ? baseLampIntensity + Math.sin(time * 0.9) * 0.12
+        : baseLampIntensity;
   }
 
   return {
@@ -793,6 +856,7 @@ export function buildWorkshopRoom(theme) {
     safebox,
     crtDisplay,
     pressKey,
+    setTheme,
     updateAmbient,
   };
 }

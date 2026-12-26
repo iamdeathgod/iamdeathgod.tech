@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Smooth damped camera fly-to controller with gentle pointer parallax,
- * responsive desktop/portrait framing, and prefers-reduced-motion support.
+ * Smooth damped camera fly-to controller reading poses directly from config.sections,
+ * with subtle pointer parallax, portrait framing, and prefers-reduced-motion support.
  */
 export function createCameraController(camera, config) {
   const goalPos = new THREE.Vector3();
@@ -11,43 +11,23 @@ export function createCameraController(camera, config) {
   const displayPos = new THREE.Vector3();
   const displayTarget = new THREE.Vector3();
 
-  let activeView = 'overview'; // 'overview' | 'safebox' | 'terminal'
+  let activeView = 'overview';
   let pointerX = 0; // -1..1
   let pointerY = 0; // -1..1
   let isPortrait = false;
   let fovGoal = config.camera.overview.fov;
 
   function computePose(viewName) {
-    if (viewName === 'safebox') {
-      if (isPortrait) {
+    if (viewName !== 'overview') {
+      const section = config.sections.find((s) => s.id === viewName);
+      if (section?.camera) {
+        const pose = isPortrait && section.cameraPortrait ? section.cameraPortrait : section.camera;
         return {
-          pos: config.camera.safeboxPortrait.position,
-          target: config.camera.safeboxPortrait.target,
-          fov: 48,
+          pos: pose.position,
+          target: pose.target,
+          fov: pose.fov || 40,
         };
       }
-      const section = config.sections.find((s) => s.id === 'safebox');
-      return {
-        pos: section.camera.position,
-        target: section.camera.target,
-        fov: 38,
-      };
-    }
-
-    if (viewName === 'terminal') {
-      if (isPortrait) {
-        return {
-          pos: config.camera.terminalPortrait.position,
-          target: config.camera.terminalPortrait.target,
-          fov: config.camera.terminalPortrait.fov,
-        };
-      }
-      const section = config.sections.find((s) => s.id === 'terminal');
-      return {
-        pos: section.camera.position,
-        target: section.camera.target,
-        fov: 38,
-      };
     }
 
     if (isPortrait) {
@@ -112,8 +92,7 @@ export function createCameraController(camera, config) {
       return;
     }
 
-    // Subtle handcrafted diorama parallax only on overview (smaller when inspecting SafeBox)
-    const parallaxScale = activeView === 'overview' ? 0.16 : 0.045;
+    const parallaxScale = activeView === 'overview' ? 0.16 : 0.04;
     displayPos.set(
       goalPos.x + pointerX * parallaxScale,
       goalPos.y - pointerY * (parallaxScale * 0.55),
@@ -137,7 +116,6 @@ export function createCameraController(camera, config) {
     camera.lookAt(currentTarget);
   }
 
-  // Initialize starting pose immediately
   applyPose('overview', true);
 
   return {

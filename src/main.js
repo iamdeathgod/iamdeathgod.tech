@@ -5,10 +5,29 @@ import { createCameraController } from './scene/camera.js';
 import { createUI } from './ui.js';
 import { createTerminalController } from './sections/terminal.js';
 
+const THEME_STORAGE_KEY = 'amit-workshop-theme';
+
+function loadSavedTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'day' ? 'day' : 'night';
+  } catch {
+    return 'night';
+  }
+}
+
+function saveTheme(mode) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors (private browsing, blocked storage)
+  }
+}
+
 function init() {
   const host = document.getElementById('scene-host');
   const fallback = document.getElementById('webgl-fallback');
-  const night = SITE_CONFIG.theme.night;
+  let themeMode = loadSavedTheme();
+  const initialTheme = SITE_CONFIG.theme[themeMode];
 
   // Motion preference + manual WCAG 2.2.2 Pause/Resume button
   const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -17,6 +36,9 @@ function init() {
   let isTabHidden = document.hidden;
   let activeSection = null;
   let hoveredSectionId = null;
+  let rafId = null;
+  let lastTime = performance.now();
+  let simTime = 0;
 
   // Renderer — optimized for Intel UHD 620 (8 GB RAM):
   // - Pixel ratio capped at 1.5
@@ -31,15 +53,22 @@ function init() {
     });
   } catch {
     fallback.hidden = false;
-    createUI({
+    const fbUi = createUI({
       onSelectSection: () => {},
       onHoverSection: () => {},
       onBackToRoom: () => {},
       onReplaySafeBox: () => {},
       onSelectSafeBoxStep: () => {},
       onToggleMotion: () => {},
+      onToggleTheme: () => {
+        themeMode = themeMode === 'night' ? 'day' : 'night';
+        saveTheme(themeMode);
+        fbUi.setThemeUI(themeMode);
+      },
       onListDialogChange: () => {},
-    }).openListView();
+    });
+    fbUi.setThemeUI(themeMode);
+    fbUi.openListView();
     return;
   }
 
@@ -52,8 +81,8 @@ function init() {
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(night.background);
-  scene.fog = new THREE.Fog(night.fogColor, night.fogNear, night.fogFar);
+  scene.background = new THREE.Color(initialTheme.background);
+  scene.fog = new THREE.Fog(initialTheme.fogColor, initialTheme.fogNear, initialTheme.fogFar);
 
   const camera = new THREE.PerspectiveCamera(
     SITE_CONFIG.camera.overview.fov,
@@ -65,7 +94,7 @@ function init() {
   cameraCtrl.setSize(window.innerWidth, window.innerHeight);
 
   // Build workshop room & props
-  const room = buildWorkshopRoom(night);
+  const room = buildWorkshopRoom(SITE_CONFIG.theme.night);
   scene.add(room.root);
 
   // UI layer
@@ -92,13 +121,37 @@ function init() {
       ui.announceStatus(userPausedMotion ? 'Ambient motion paused.' : 'Ambient motion resumed.');
       renderSingleFrame();
     },
+    onToggleTheme: toggleTheme,
     onListDialogChange: (open) => {
       isListDialogOpen = open;
       syncLoopState();
     },
   });
 
+  function applyTheme(mode, announce = false, shouldRender = true) {
+    themeMode = mode === 'day' ? 'day' : 'night';
+    const next = SITE_CONFIG.theme[themeMode];
+    scene.background.setHex(next.background);
+    scene.fog.color.setHex(next.fogColor);
+    scene.fog.near = next.fogNear;
+    scene.fog.far = next.fogFar;
+    room.setTheme(themeMode, next);
+    ui.setThemeUI(themeMode);
+    saveTheme(themeMode);
+    if (announce) {
+      ui.announceStatus(themeMode === 'day' ? 'Switched to day mode.' : 'Switched to night mode.');
+    }
+    if (shouldRender) {
+      renderSingleFrame();
+    }
+  }
+
+  function toggleTheme() {
+    applyTheme(themeMode === 'night' ? 'day' : 'night', true, true);
+  }
+
   ui.setMotionLabel(userPausedMotion);
+  applyTheme(themeMode, false, false);
   room.safebox.setStepCallback((stepIdx) => ui.updateSafeBoxStepUI(stepIdx));
 
   const terminal = createTerminalController({
@@ -123,12 +176,33 @@ function init() {
   });
 
   function handleSelectSection(sectionId) {
+    if (sectionId === 'theme') {
+      toggleTheme();
+      return;
+    }
+
+    if (sectionId === 'photos') {
+      const targetUrl = SITE_CONFIG.photos.url;
+      if (/^https?:\/\//i.test(targetUrl)) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        ui.announceStatus('Opened 500px profile in a new tab.');
+        return;
+      }
+      // Still a marked placeholder — fly to camera and explain honestly instead of opening broken URL
+      room.safebox.resetToIdle();
+      activeSection = 'photos';
+      cameraCtrl.flyTo('photos', userPausedMotion);
+      ui.setActivePanel('photos');
+      renderSingleFrame();
+      return;
+    }
+
     if (sectionId === 'safebox') {
       activeSection = 'safebox';
       cameraCtrl.flyTo('safebox', userPausedMotion);
       ui.setActivePanel('safebox');
       if (userPausedMotion) {
-        room.safebox.jumpToStep(2); // immediately show blocked state under reduced motion
+        room.safebox.jumpToStep(2);
       } else {
         room.safebox.startSequence();
       }
@@ -146,9 +220,17 @@ function init() {
       return;
     }
 
-    const sec = SITE_CONFIG.sections.find((s) => s.id === sectionId);
-    if (sec) {
-      ui.announceStatus(`${sec.label} (${sec.objectName}) will be added in the next step.`);
+    if (
+      sectionId === 'games' ||
+      sectionId === 'garden' ||
+      sectionId === 'opensource' ||
+      sectionId === 'contact'
+    ) {
+      room.safebox.resetToIdle();
+      activeSection = sectionId;
+      cameraCtrl.flyTo(sectionId, userPausedMotion);
+      ui.setActivePanel(sectionId);
+      renderSingleFrame();
     }
   }
 
@@ -258,13 +340,11 @@ function init() {
       return;
     }
 
-    // Ignore typing inside form controls or when modal is open
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || isListDialogOpen) return;
 
     if (!e.metaKey && !e.ctrlKey && !e.altKey) {
       room.pressKey(e.key);
-      // Ensure a frame renders even if ambient motion is paused so keypresses feel snappy
       if (userPausedMotion && !isTabHidden) {
         renderSingleFrame();
       }
@@ -280,10 +360,6 @@ function init() {
   });
 
   // --- Render Loop (pauses cleanly when tab hidden or List View open) ---
-  let rafId = null;
-  let lastTime = performance.now();
-  let simTime = 0;
-
   function renderSingleFrame() {
     cameraCtrl.update(0.016, userPausedMotion);
     room.updateAmbient(0.016, simTime, userPausedMotion);
@@ -329,7 +405,6 @@ function init() {
     syncLoopState();
   });
 
-  // Initial render + start loop
   renderSingleFrame();
   syncLoopState();
 }

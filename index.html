@@ -150,6 +150,28 @@
         </div>
       </aside>
 
+      <!-- Reusable non-modal panel for Games, Free Garden, Open Source, Photos placeholder, Contact -->
+      <aside
+        id="section-panel"
+        class="detail-panel"
+        aria-labelledby="section-panel-title"
+        hidden
+      >
+        <div class="detail-panel__head">
+          <button
+            type="button"
+            id="section-back-btn"
+            class="back-btn"
+          >
+            ← Back to room
+            <span class="kbd">Esc</span>
+          </button>
+          <span id="section-panel-tag" class="meta-tag"></span>
+        </div>
+
+        <div class="detail-panel__body" id="section-panel-body"></div>
+      </aside>
+
       <!-- WebGL fallback message (shown only if WebGL fails to initialize) -->
       <section id="webgl-fallback" class="webgl-fallback" hidden>
         <h2>3D view unavailable</h2>
@@ -171,9 +193,12 @@
             <h2 id="list-dialog-title" class="list-dialog__title">Workshop Index</h2>
             <p id="list-dialog-subtitle" class="list-dialog__subtitle"></p>
           </div>
-          <form method="dialog">
-            <button type="submit" class="hud-btn" autofocus>Close</button>
-          </form>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="list-theme-btn" class="hud-btn list-theme-btn">Day mode</button>
+            <form method="dialog">
+              <button type="submit" class="hud-btn" autofocus>Close</button>
+            </form>
+          </div>
         </div>
 
         <div id="list-view-content" class="list-dialog__content"></div>

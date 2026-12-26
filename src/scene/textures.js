@@ -161,59 +161,81 @@ export function createRainTexture() {
   return finalizeTexture(canvas, { repeat: [1.5, 1.5], wrap: THREE.RepeatWrapping });
 }
 
-/** Exterior night sky backdrop visible outside the workshop window */
-export function createNightSkyTexture(topHex = '#0d1a2e', bottomHex = '#1c3554') {
+/** Exterior sky backdrop visible outside the workshop window (supports night & day modes) */
+export function createWindowSkyDisplay() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, topHex);
-  grad.addColorStop(0.7, bottomHex);
-  grad.addColorStop(1, '#263d5a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  const texture = finalizeTexture(canvas, { wrap: THREE.ClampToEdgeWrapping });
 
-  // Quiet stars (only a handful — tasteful, not noisy)
-  ctx.fillStyle = 'rgba(232, 240, 255, 0.72)';
-  const stars = [
-    [64, 72, 1.5], [140, 48, 1.2], [228, 96, 1.6], [312, 60, 1.2],
-    [408, 84, 1.8], [462, 140, 1.1], [96, 152, 1.2], [358, 146, 1.4],
-  ];
-  for (const [sx, sy, sr] of stars) {
-    ctx.beginPath();
-    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-    ctx.fill();
+  function render(mode = 'night', topHex = '#0d1a2e', bottomHex = '#1c3554') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, topHex);
+    grad.addColorStop(0.7, bottomHex);
+    grad.addColorStop(1, mode === 'day' ? '#dceaf6' : '#263d5a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    if (mode === 'day') {
+      // Soft morning sun disc centered cleanly in upper pane
+      ctx.fillStyle = 'rgba(255, 248, 218, 0.95)';
+      ctx.beginPath();
+      ctx.arc(204, 108, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gentle flat-shaded cloud bands
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(280, 138, 136, 22);
+      ctx.fillRect(306, 120, 76, 20);
+      ctx.fillRect(54, 184, 104, 18);
+      ctx.fillRect(82, 168, 52, 16);
+    } else {
+      // Quiet stars (only a handful — tasteful, not noisy)
+      ctx.fillStyle = 'rgba(232, 240, 255, 0.72)';
+      const stars = [
+        [64, 72, 1.5], [140, 48, 1.2], [228, 96, 1.6], [312, 60, 1.2],
+        [408, 84, 1.8], [462, 140, 1.1], [96, 152, 1.2], [358, 146, 1.4],
+      ];
+      for (const [sx, sy, sr] of stars) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Soft crescent moon
+      ctx.fillStyle = '#e7edf7';
+      ctx.beginPath();
+      ctx.arc(385, 118, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#142640';
+      ctx.beginPath();
+      ctx.arc(397, 110, 25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Distant low-poly rooftops silhouette
+    ctx.fillStyle = mode === 'day' ? '#6d849c' : '#0e1726';
+    const buildings = [
+      [0, 356, 78, 156], [70, 318, 92, 194], [156, 372, 68, 140],
+      [216, 294, 88, 218], [298, 344, 78, 168], [368, 310, 86, 202], [446, 362, 66, 150],
+    ];
+    for (const [bx, by, bw, bh] of buildings) {
+      ctx.fillRect(bx, by, bw, bh);
+    }
+
+    // Apartment windows (warm lit at night, soft reflective glass by day)
+    ctx.fillStyle = mode === 'day' ? 'rgba(220, 236, 248, 0.55)' : 'rgba(244, 198, 122, 0.72)';
+    const lit = [
+      [94, 342], [116, 342], [116, 366], [238, 322], [264, 352],
+      [322, 374], [392, 336], [418, 336], [392, 368],
+    ];
+    for (const [wx, wy] of lit) {
+      ctx.fillRect(wx, wy, 9, 12);
+    }
+
+    texture.needsUpdate = true;
   }
 
-  // Soft crescent moon
-  ctx.fillStyle = '#e7edf7';
-  ctx.beginPath();
-  ctx.arc(385, 118, 28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#142640';
-  ctx.beginPath();
-  ctx.arc(397, 110, 25, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Distant low-poly rooftops silhouette
-  ctx.fillStyle = '#0e1726';
-  const buildings = [
-    [0, 356, 78, 156], [70, 318, 92, 194], [156, 372, 68, 140],
-    [216, 294, 88, 218], [298, 344, 78, 168], [368, 310, 86, 202], [446, 362, 66, 150],
-  ];
-  for (const [bx, by, bw, bh] of buildings) {
-    ctx.fillRect(bx, by, bw, bh);
-  }
-
-  // A few warm distant lit apartment windows
-  ctx.fillStyle = 'rgba(244, 198, 122, 0.72)';
-  const lit = [
-    [94, 342], [116, 342], [116, 366], [238, 322], [264, 352],
-    [322, 374], [392, 336], [418, 336], [392, 368],
-  ];
-  for (const [wx, wy] of lit) {
-    ctx.fillRect(wx, wy, 9, 12);
-  }
-
-  return finalizeTexture(canvas, { wrap: THREE.ClampToEdgeWrapping });
+  render('night');
+  return { texture, render };
 }
 
 /** Live phosphor CRT monitor canvas display synced with terminal state */

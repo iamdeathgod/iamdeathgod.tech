@@ -264,12 +264,16 @@ function init() {
   const projVec = new THREE.Vector3();
   function projectPoint(worldPos) {
     projVec.copy(worldPos).project(camera);
-    const visible = projVec.z >= -1 && projVec.z <= 1;
-    return {
-      x: (projVec.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-projVec.y * 0.5 + 0.5) * window.innerHeight,
-      visible,
-    };
+    const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+    const visible =
+      projVec.z >= -1 &&
+      projVec.z <= 1 &&
+      x >= -16 &&
+      x <= window.innerWidth + 16 &&
+      y >= -16 &&
+      y <= window.innerHeight + 16;
+    return { x, y, visible };
   }
 
   function updateOverlays() {
@@ -285,7 +289,7 @@ function init() {
     }
   }
 
-  // --- Raycasting for Pointer Click/Tap & Hover ---
+  // --- Raycasting + Touch/Mouse Drag Panning ---
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
 
@@ -298,39 +302,102 @@ function init() {
     return hits.length > 0 ? hits[0].object.userData.sectionId : null;
   }
 
+  let isDragging = false;
   let pointerMoved = false;
+  let activePointerId = null;
   let downX = 0;
   let downY = 0;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+  let lastPtrTime = 0;
+  let velPxX = 0;
+  let velPxY = 0;
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
-    downX = e.clientX;
-    downY = e.clientY;
+    if (activeSection || isListDialogOpen) return;
+    isDragging = true;
     pointerMoved = false;
+    activePointerId = e.pointerId;
+    downX = lastPtrX = e.clientX;
+    downY = lastPtrY = e.clientY;
+    lastPtrTime = performance.now();
+    velPxX = 0;
+    velPxY = 0;
+    cameraCtrl.stopFlick();
+    try {
+      renderer.domElement.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointer events that cannot be captured
+    }
   });
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) {
-      pointerMoved = true;
-    }
     const rect = renderer.domElement.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    cameraCtrl.setPointer(nx, ny);
 
-    if (activeSection || isListDialogOpen) return;
+    if (e.pointerType === 'mouse' && !isDragging) {
+      cameraCtrl.setPointer(nx, ny);
+    }
+
+    if (isDragging && e.pointerId === activePointerId && !activeSection && !isListDialogOpen) {
+      const totalDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (totalDist > 8) {
+        pointerMoved = true;
+        host.style.cursor = 'grabbing';
+        ui.showHoverTooltip(null, null);
+      }
+
+      const dx = e.clientX - lastPtrX;
+      const dy = e.clientY - lastPtrY;
+      const now = performance.now();
+      const dtMs = Math.max(4, now - lastPtrTime);
+      velPxX = (dx / dtMs) * 1000;
+      velPxY = (dy / dtMs) * 1000;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+      lastPtrTime = now;
+
+      if (pointerMoved) {
+        cameraCtrl.panBy(dx, dy);
+        if (userPausedMotion && !isTabHidden) {
+          renderSingleFrame();
+        }
+      }
+      return;
+    }
+
+    if (activeSection || isListDialogOpen || e.pointerType !== 'mouse') return;
     const hitId = pickSection(e.clientX, e.clientY);
     if (hitId !== hoveredSectionId) {
       handleHoverSection(hitId, false);
     }
   });
 
-  renderer.domElement.addEventListener('pointerup', (e) => {
-    if (pointerMoved || activeSection || isListDialogOpen) return;
+  function finishPointer(e) {
+    if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+    isDragging = false;
+    activePointerId = null;
+    host.style.cursor = hoveredSectionId ? 'pointer' : 'default';
+
+    if (activeSection || isListDialogOpen) return;
+
+    if (pointerMoved) {
+      // Only coast if the user was still moving shortly before lifting
+      if (performance.now() - lastPtrTime < 90) {
+        cameraCtrl.setFlickVelocity(velPxX, velPxY);
+      }
+      return;
+    }
+
     const hitId = pickSection(e.clientX, e.clientY);
     if (hitId) {
       handleSelectSection(hitId);
     }
-  });
+  }
+
+  renderer.domElement.addEventListener('pointerup', finishPointer);
+  renderer.domElement.addEventListener('pointercancel', finishPointer);
 
   // --- Keyboard Interaction (Esc returns + keys press physical 3D keycaps) ---
   window.addEventListener('keydown', (e) => {

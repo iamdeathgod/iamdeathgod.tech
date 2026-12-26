@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 
 /**
- * Smooth damped camera fly-to controller reading poses directly from config.sections,
- * with subtle pointer parallax, portrait framing, and prefers-reduced-motion support.
+ * Smooth damped camera fly-to controller with touch/mouse drag panning across
+ * the workshop room, flick inertia, subtle desktop hover parallax, portrait
+ * framing, and prefers-reduced-motion support.
  */
 export function createCameraController(camera, config) {
   const goalPos = new THREE.Vector3();
@@ -12,10 +13,33 @@ export function createCameraController(camera, config) {
   const displayTarget = new THREE.Vector3();
 
   let activeView = 'overview';
-  let pointerX = 0; // -1..1
+  let pointerX = 0; // -1..1 (desktop hover parallax)
   let pointerY = 0; // -1..1
   let isPortrait = false;
   let fovGoal = config.camera.overview.fov;
+
+  // User pan state (active in overview mode)
+  let panX = 0; // world-space slide left/right (-maxPanX..+maxPanX)
+  let panY = 0; // gentle vertical tilt
+  let velX = 0; // flick inertia
+  let velY = 0;
+  let viewportW = 1280;
+  let viewportH = 800;
+
+  function getPanBounds() {
+    // On narrow portrait phones, allow sliding fully from the rainy window (-X)
+    // across the desk to the corkboard, light switch, and workshop door (+X).
+    if (isPortrait) {
+      return { maxX: 1.9, minY: -0.22, maxY: 0.45 };
+    }
+    return { maxX: 0.72, minY: -0.14, maxY: 0.28 };
+  }
+
+  function clampPan() {
+    const b = getPanBounds();
+    panX = Math.max(-b.maxX, Math.min(b.maxX, panX));
+    panY = Math.max(b.minY, Math.min(b.maxY, panY));
+  }
 
   function computePose(viewName) {
     if (viewName !== 'overview') {
@@ -51,6 +75,12 @@ export function createCameraController(camera, config) {
     goalTarget.set(pose.target[0], pose.target[1], pose.target[2]);
     fovGoal = pose.fov;
 
+    // Reset slide/inertia whenever transitioning between overview and a zoomed object
+    panX = 0;
+    panY = 0;
+    velX = 0;
+    velY = 0;
+
     if (instant) {
       camera.position.copy(goalPos);
       currentTarget.copy(goalTarget);
@@ -61,15 +91,49 @@ export function createCameraController(camera, config) {
   }
 
   function setSize(width, height) {
-    isPortrait = width / Math.max(1, height) < 0.92;
-    camera.aspect = width / Math.max(1, height);
+    viewportW = Math.max(1, width);
+    viewportH = Math.max(1, height);
+    isPortrait = viewportW / viewportH < 0.92;
+    camera.aspect = viewportW / viewportH;
+    const prevPanX = panX;
+    const prevPanY = panY;
     applyPose(activeView, true);
+    if (activeView === 'overview') {
+      panX = prevPanX;
+      panY = prevPanY;
+      clampPan();
+    }
     camera.updateProjectionMatrix();
   }
 
   function setPointer(nx, ny) {
     pointerX = Math.max(-1, Math.min(1, nx));
     pointerY = Math.max(-1, Math.min(1, ny));
+  }
+
+  /** Pan camera smoothly in response to touch/mouse drag delta (pixels) */
+  function panBy(dxPx, dyPx) {
+    if (activeView !== 'overview') return;
+    // Dragging finger right pulls the left side of the room into view (panX decreases)
+    const scaleX = isPortrait ? 3.4 / viewportW : 2.1 / viewportW;
+    const scaleY = isPortrait ? 1.5 / viewportH : 0.9 / viewportH;
+    panX -= dxPx * scaleX;
+    panY += dyPx * scaleY;
+    clampPan();
+  }
+
+  /** Apply gentle release momentum (pixels/sec) */
+  function setFlickVelocity(vxPx, vyPx) {
+    if (activeView !== 'overview') return;
+    const scaleX = isPortrait ? 3.4 / viewportW : 2.1 / viewportW;
+    const scaleY = isPortrait ? 1.5 / viewportH : 0.9 / viewportH;
+    velX = -Math.max(-1800, Math.min(1800, vxPx)) * scaleX;
+    velY = Math.max(-900, Math.min(900, vyPx)) * scaleY;
+  }
+
+  function stopFlick() {
+    velX = 0;
+    velY = 0;
   }
 
   function flyTo(viewName, reducedMotion = false) {
@@ -80,10 +144,36 @@ export function createCameraController(camera, config) {
     return activeView;
   }
 
+  function getPanRatio() {
+    const b = getPanBounds();
+    return b.maxX > 0 ? panX / b.maxX : 0; // -1 (left wall) .. +1 (right wall)
+  }
+
   function update(dt, reducedMotion) {
+    // Apply coasting inertia when user flicks across the room
+    if (activeView === 'overview' && !reducedMotion && (Math.abs(velX) > 0.002 || Math.abs(velY) > 0.002)) {
+      panX += velX * dt;
+      panY += velY * dt;
+      const b = getPanBounds();
+      if (panX <= -b.maxX || panX >= b.maxX) velX = 0;
+      if (panY <= b.minY || panY >= b.maxY) velY = 0;
+      clampPan();
+      const drag = Math.exp(-5.8 * dt);
+      velX *= drag;
+      velY *= drag;
+    }
+
+    // Keep camera comfortably inside the room while swinging look yaw smoothly toward
+    // the left rainy window and right corkboard/switch/door walls.
+    const camSlideX = Math.max(-1.05, Math.min(1.05, panX * 0.42));
+    const lookSlideX = panX * 1.48;
+    const lookSlideY = panY * 0.68;
+
     if (reducedMotion) {
-      camera.position.copy(goalPos);
-      currentTarget.copy(goalTarget);
+      displayPos.set(goalPos.x + camSlideX, goalPos.y + panY * 0.25, goalPos.z);
+      displayTarget.set(goalTarget.x + lookSlideX, goalTarget.y + lookSlideY, goalTarget.z);
+      camera.position.copy(displayPos);
+      currentTarget.copy(displayTarget);
       if (Math.abs(camera.fov - fovGoal) > 0.05) {
         camera.fov = fovGoal;
         camera.updateProjectionMatrix();
@@ -92,19 +182,19 @@ export function createCameraController(camera, config) {
       return;
     }
 
-    const parallaxScale = activeView === 'overview' ? 0.16 : 0.04;
+    const parallaxScale = activeView === 'overview' && !isPortrait ? 0.14 : activeView === 'overview' ? 0.0 : 0.04;
     displayPos.set(
-      goalPos.x + pointerX * parallaxScale,
-      goalPos.y - pointerY * (parallaxScale * 0.55),
+      goalPos.x + camSlideX + pointerX * parallaxScale,
+      goalPos.y + panY * 0.25 - pointerY * (parallaxScale * 0.55),
       goalPos.z
     );
     displayTarget.set(
-      goalTarget.x + pointerX * (parallaxScale * 0.25),
-      goalTarget.y - pointerY * (parallaxScale * 0.15),
+      goalTarget.x + lookSlideX + pointerX * (parallaxScale * 0.25),
+      goalTarget.y + lookSlideY - pointerY * (parallaxScale * 0.15),
       goalTarget.z
     );
 
-    const alpha = 1 - Math.exp(-5.0 * dt);
+    const alpha = 1 - Math.exp(-(activeView === 'overview' ? 8.5 : 5.0) * dt);
     camera.position.lerp(displayPos, alpha);
     currentTarget.lerp(displayTarget, alpha);
 
@@ -121,8 +211,12 @@ export function createCameraController(camera, config) {
   return {
     setSize,
     setPointer,
+    panBy,
+    setFlickVelocity,
+    stopFlick,
     flyTo,
     getActiveView,
+    getPanRatio,
     update,
   };
 }

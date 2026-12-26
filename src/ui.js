@@ -16,6 +16,7 @@ export function createUI(callbacks) {
   const hintEl = document.getElementById('hud-hint');
   const statusEl = document.getElementById('room-status');
   const hotspotLayer = document.getElementById('hotspot-layer');
+  const mobileDock = document.getElementById('mobile-dock');
   const hoverPill = document.getElementById('hover-pill');
   const hoverTitle = document.getElementById('hover-pill-title');
   const hoverHint = document.getElementById('hover-pill-hint');
@@ -48,7 +49,7 @@ export function createUI(callbacks) {
   titleEl.textContent = SITE_CONFIG.owner.name;
   subtitleEl.textContent = SITE_CONFIG.owner.subtitleNight;
 
-  const isTouch = window.matchMedia?.('(pointer: coarse)').matches;
+  const isTouch = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900;
   hintEl.textContent = isTouch ? SITE_CONFIG.meta.hintTouch : SITE_CONFIG.meta.hintDesktop;
 
   // --- SafeBox detail panel DOM ---
@@ -389,6 +390,15 @@ export function createUI(callbacks) {
 
     hotspotLayer.appendChild(btn);
     hotspotButtons.set(sec.id, btn);
+
+    // Compact bottom pill button for one-thumb mobile navigation
+    const dockBtn = document.createElement('button');
+    dockBtn.type = 'button';
+    dockBtn.className = 'dock-pill';
+    dockBtn.dataset.sectionId = sec.id;
+    dockBtn.textContent = sec.id === 'theme' ? 'Day/Night' : sec.id === 'terminal' ? 'Terminal' : sec.id === 'photos' ? 'Photos' : sec.id === 'opensource' ? 'Open Source' : sec.label;
+    dockBtn.addEventListener('click', () => callbacks.onSelectSection(sec.id));
+    mobileDock.appendChild(dockBtn);
   }
 
   function updateHotspotPositions(projectedMap, hideAll) {
@@ -462,6 +472,7 @@ export function createUI(callbacks) {
     if (panelId) {
       hoverPill.hidden = true;
       hintEl.hidden = true;
+      mobileDock.hidden = true;
       if (panelId === 'safebox') {
         requestAnimationFrame(() => backBtn.focus({ preventScroll: true }));
       } else if (isGeneric) {
@@ -469,6 +480,7 @@ export function createUI(callbacks) {
       }
     } else {
       hintEl.hidden = false;
+      mobileDock.hidden = false;
       const focusBtn = hotspotButtons.get(previousSectionId || 'safebox');
       if (focusBtn) {
         requestAnimationFrame(() => focusBtn.focus({ preventScroll: true }));

@@ -21,8 +21,8 @@ export const SITE_CONFIG = {
 
   meta: {
     title: 'Amit Yadav — Workshop Portfolio',
-    hintDesktop: 'Click any object in the room · Type to press keys · Flip the switch for day/night · Esc returns',
-    hintTouch: 'Tap any object in the room · Flip the light switch for day/night · Use List view for plain text',
+    hintDesktop: 'Click any object in the room · Drag to slide · Type to press keys · Esc returns',
+    hintTouch: 'Swipe left or right to explore · Tap any object or use the bar below',
     phaseNotice: 'All workshop objects are live. Unknown links remain marked as [PLACEHOLDER] until configured.',
   },
 
@@ -257,9 +257,9 @@ export const SITE_CONFIG = {
         fov: 38,
       },
       cameraPortrait: {
-        position: [0.0, 1.48, 0.55],
-        target: [0.0, 0.80, -1.20],
-        fov: 48,
+        position: [0.0, 1.56, 0.94],
+        target: [0.0, 0.62, -1.20],
+        fov: 50,
       },
     },
     {
@@ -415,9 +415,9 @@ export const SITE_CONFIG = {
       fov: 48,
     },
     overviewPortrait: {
-      position: [0.0, 2.28, 3.75],
-      target: [0.0, 1.04, -1.25],
-      fov: 50,
+      position: [0.0, 2.08, 4.35],
+      target: [0.0, 1.08, -1.25],
+      fov: 58,
     },
   },
 };

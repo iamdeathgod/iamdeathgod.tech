@@ -60,6 +60,7 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -108,20 +109,22 @@ html[data-theme='day'] a:hover {
   position: relative;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
 }
 
 .scene-host {
   position: absolute;
   inset: 0;
-  cursor: default;
-  touch-action: manipulation;
+  cursor: grab;
+  touch-action: none;
 }
 
 .scene-host canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 /* Keyboard-focusable hotspot overlay aligned over 3D objects */
@@ -142,7 +145,8 @@ html[data-theme='day'] a:hover {
   border-radius: 50%;
   background: transparent;
   color: transparent;
-  pointer-events: auto;
+  /* Pointer clicks/drags go straight to canvas raycaster so swiping never catches on a button */
+  pointer-events: none;
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -1119,25 +1123,83 @@ html[data-theme='day'] .list-dialog::backdrop {
   border-radius: var(--radius-md);
 }
 
+/* Mobile quick-jump bottom pill strip (hidden on desktop widescreen) */
+.mobile-dock {
+  display: none;
+  pointer-events: auto;
+  width: 100%;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.mobile-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-dock[hidden] {
+  display: none !important;
+}
+
+.dock-pill {
+  appearance: none;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dock-pill[data-section-id='safebox'] {
+  border-color: var(--accent-warm);
+  color: var(--accent-warm-strong);
+}
+
+.dock-pill:active {
+  background: var(--surface-raised);
+}
+
 /* Responsive adjustments */
 @media (max-width: 900px) {
   .hud-top {
-    padding: 14px 16px;
+    padding: 12px 14px;
   }
 
   .hud-bottom {
-    padding: 12px 16px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .mobile-dock {
+    display: flex;
+  }
+
+  .hud-hint {
+    font-size: 0.68rem;
+    padding: 5px 8px;
+    text-align: center;
   }
 
   .detail-panel {
     top: auto;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    max-height: 54vh;
+    max-height: 58vh;
+    max-height: 58dvh;
   }
 
   .anim-steps {
@@ -1148,6 +1210,10 @@ html[data-theme='day'] .list-dialog::backdrop {
 @media (max-width: 520px) {
   .hud-actions .hud-btn {
     padding: 7px 9px;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
+  }
+
+  .brand-title {
+    font-size: 1.25rem;
   }
 }

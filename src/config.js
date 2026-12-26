@@ -16,7 +16,7 @@ export const SITE_CONFIG = {
     subtitleNight: 'Workshop · Night',
     subtitleDay: 'Workshop · Day',
     locationPlaceholder: '[LOCATION_PLACEHOLDER]',
-    emailPlaceholder: '[EMAIL_PLACEHOLDER]',
+    emailPlaceholder: 'deathgod@iamdeathgod.tech',
   },
 
   meta: {
@@ -157,7 +157,7 @@ export const SITE_CONFIG = {
   photos: {
     title: 'Photography',
     eyebrow: 'Film camera · External link',
-    url: '[500PX_URL]',
+    url: 'https://500px.com/p/iamdeathgod',
     note: 'No gallery and no photos are hosted on this site.',
     placeholderHint:
       'Replace [500PX_URL] in src/config.js with your real 500px profile URL (https://500px.com/...) so clicking the film camera opens it directly in a new tab.',

@@ -201,12 +201,27 @@ export function createTerminalController({ onScreenUpdate, onOpenSafeBox, onKeyT
       ]);
     } else if (cmd === 'photos') {
       addParagraph(entry, cfg.photosInfo.note);
-      addParagraph(entry, `500px profile placeholder: ${cfg.photosInfo.urlPlaceholder}`, 'term-entry__muted');
-      pushScreenLines([
-        { text: `${cfg.prompt} photos`, color: '#e6c27a' },
-        { text: 'no gallery hosted here.', color: '#6be0a6' },
-        { text: `link: ${cfg.photosInfo.urlPlaceholder}`, color: '#8ef0bf' },
-      ]);
+      const photoUrl = SITE_CONFIG.photos.url;
+      if (/^https?:\/\//i.test(photoUrl)) {
+        const a = document.createElement('a');
+        a.href = photoUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${photoUrl.replace(/^https?:\/\//i, '')} ↗`;
+        entry.appendChild(a);
+        pushScreenLines([
+          { text: `${cfg.prompt} photos`, color: '#e6c27a' },
+          { text: 'no gallery hosted here.', color: '#6be0a6' },
+          { text: photoUrl.replace(/^https?:\/\//i, ''), color: '#8ef0bf' },
+        ]);
+      } else {
+        addParagraph(entry, `500px profile placeholder: ${cfg.photosInfo.urlPlaceholder}`, 'term-entry__muted');
+        pushScreenLines([
+          { text: `${cfg.prompt} photos`, color: '#e6c27a' },
+          { text: 'no gallery hosted here.', color: '#6be0a6' },
+          { text: `link: ${cfg.photosInfo.urlPlaceholder}`, color: '#8ef0bf' },
+        ]);
+      }
     } else if (cmd === 'games') {
       const lines = cfg.gamesList.map((g) => `  - ${g.title} (${g.note})`).join('\n');
       addParagraph(entry, `On the shelf:\n${lines}`);

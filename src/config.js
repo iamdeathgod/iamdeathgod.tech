@@ -159,15 +159,13 @@ export const SITE_CONFIG = {
     eyebrow: 'Film camera · External link',
     url: 'https://500px.com/p/iamdeathgod',
     note: 'No gallery and no photos are hosted on this site.',
-    placeholderHint:
-      'Replace [500PX_URL] in src/config.js with your real 500px profile URL (https://500px.com/...) so clicking the film camera opens it directly in a new tab.',
   },
 
   // Game controller & wall shelf
   games: {
     title: 'Games',
     eyebrow: 'Controller & shelf',
-    intro: 'Three games kept on the workshop shelf.',
+    intro: 'Games kept on the workshop shelf.',
     items: [
       {
         title: 'Valorant',
@@ -176,16 +174,10 @@ export const SITE_CONFIG = {
         handlePlaceholder: '[VALORANT_ID_PLACEHOLDER]',
       },
       {
-        title: 'CS2',
-        genre: 'Tactical shooter',
-        accent: '#d0923f',
-        handlePlaceholder: '[STEAM_URL_PLACEHOLDER]',
-      },
-      {
-        title: 'Assetto Corsa',
-        genre: 'Sim racing',
-        accent: '#587494',
-        handlePlaceholder: '[SIM_NOTES_PLACEHOLDER]',
+        title: 'Free Fire',
+        genre: 'Battle royale',
+        accent: '#e08a38',
+        handle: 'FF ID: TExDEATHGOD',
       },
     ],
   },
@@ -225,20 +217,20 @@ export const SITE_CONFIG = {
       'If you touch crates/safebox-core, re-run safebox-probe via safebox-cli and include the result summary (elevated vs. standard user).',
   },
 
-  // Door — Contact & external links (marked placeholders where unknown)
+  // Door — Contact & external links
   contact: {
     title: 'Contact & Links',
     eyebrow: 'Workshop door',
-    intro: 'Links and marked placeholders for anything not yet filled in.',
+    intro: 'Links and contact details.',
     links: [
+      { label: 'Email', value: 'deathgod@iamdeathgod.tech', url: 'mailto:deathgod@iamdeathgod.tech' },
       { label: 'GitHub', value: 'github.com/iamdeathgod', url: 'https://github.com/iamdeathgod' },
+      { label: '500px', value: '500px.com/p/iamdeathgod', url: 'https://500px.com/p/iamdeathgod' },
       { label: 'SafeBox repo', value: 'github.com/iamdeathgod/SafeBoxx', url: 'https://github.com/iamdeathgod/SafeBoxx' },
       { label: 'SafeBox releases', value: 'v0.5.0', url: 'https://github.com/iamdeathgod/SafeBoxx/releases' },
       { label: 'Website', value: 'iamdeathgod.tech', url: 'https://iamdeathgod.tech/' },
     ],
     placeholders: [
-      { label: 'Email', value: '[EMAIL_PLACEHOLDER]' },
-      { label: '500px', value: '[500PX_URL]' },
       { label: 'Location', value: '[LOCATION_PLACEHOLDER]' },
     ],
   },
@@ -286,7 +278,7 @@ export const SITE_CONFIG = {
       objectName: 'Film camera',
       status: 'active',
       summary: 'Opens 500px profile in a new tab. No gallery or photos are hosted on this site.',
-      urlPlaceholder: '[500PX_URL]',
+      url: 'https://500px.com/p/iamdeathgod',
       camera: {
         position: [0.78, 1.16, -0.44],
         target: [1.02, 0.89, -1.26],
@@ -303,7 +295,7 @@ export const SITE_CONFIG = {
       label: 'Games',
       objectName: 'Controller & shelf',
       status: 'active',
-      summary: 'Valorant, CS2, and Assetto Corsa.',
+      summary: 'Valorant and Free Fire (FF ID: TExDEATHGOD).',
       camera: {
         position: [0.32, 2.08, 0.36],
         target: [0.32, 2.08, -1.99],
@@ -355,8 +347,7 @@ export const SITE_CONFIG = {
       label: 'Contact',
       objectName: 'Door',
       status: 'active',
-      summary: 'Contact details and external links (placeholders until configured).',
-      emailPlaceholder: '[EMAIL_PLACEHOLDER]',
+      summary: 'Contact details and external links.',
       camera: {
         position: [-0.28, 1.48, -0.32],
         target: [2.44, 1.18, -1.06],
@@ -392,12 +383,11 @@ export const SITE_CONFIG = {
     ],
     photosInfo: {
       note: 'No photos or gallery are hosted on this site.',
-      urlPlaceholder: '[500PX_URL]',
+      urlPlaceholder: 'https://500px.com/p/iamdeathgod',
     },
     gamesList: [
       { title: 'Valorant', note: 'Tactical shooter' },
-      { title: 'CS2', note: 'Tactical shooter' },
-      { title: 'Assetto Corsa', note: 'Sim racing' },
+      { title: 'Free Fire', note: 'Battle royale · FF ID: TExDEATHGOD' },
     ],
     aboutLines: [
       'Amit Yadav (iamdeathgod)',

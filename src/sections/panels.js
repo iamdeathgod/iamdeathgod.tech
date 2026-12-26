@@ -48,7 +48,7 @@ export function renderSectionPanelContent(sectionId, bodyEl, tagEl) {
 
   if (sectionId === 'games') {
     const cfg = SITE_CONFIG.games;
-    tagEl.textContent = 'Shelf · 3 titles';
+    tagEl.textContent = `Shelf · ${cfg.items.length} titles`;
 
     const header = el('div');
     header.append(
@@ -68,7 +68,12 @@ export function renderSectionPanelContent(sectionId, bodyEl, tagEl) {
         el('span', 'info-card__tag', game.genre)
       );
 
-      li.append(head, el('p', 'info-card__placeholder', game.handlePlaceholder));
+      li.append(head);
+      if (game.handle) {
+        li.append(el('p', 'info-card__meta', game.handle));
+      } else if (game.handlePlaceholder) {
+        li.append(el('p', 'info-card__placeholder', game.handlePlaceholder));
+      }
       list.append(li);
     }
 
@@ -172,9 +177,13 @@ export function renderSectionPanelContent(sectionId, bodyEl, tagEl) {
       head.append(el('span', 'info-card__tag', item.label));
       const a = document.createElement('a');
       a.href = item.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = `${item.value} ↗`;
+      if (/^https?:\/\//i.test(item.url)) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${item.value} ↗`;
+      } else {
+        a.textContent = item.value;
+      }
       li.append(head, a);
       linkList.append(li);
     }

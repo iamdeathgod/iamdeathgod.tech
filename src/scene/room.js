@@ -605,11 +605,10 @@ export function buildWorkshopRoom(theme) {
     bracket.position.set(bx, -0.09, -0.03);
     shelfGroup.add(bracket);
   }
-  // 3 game boxes (Valorant, CS2, Assetto Corsa)
+  // 2 game boxes (Valorant, Free Fire)
   const gameCases = [
-    { x: -0.46, color: 0xc94a4f }, // Valorant crimson
-    { x: -0.37, color: 0xd0923f }, // CS2 amber/slate
-    { x: -0.28, color: 0x3b4859 }, // Assetto Corsa dark steel
+    { x: -0.44, color: 0xc94a4f }, // Valorant crimson
+    { x: -0.34, color: 0xe08a38 }, // Free Fire amber/orange
   ];
   gameCases.forEach((gc) => {
     const box = new THREE.Mesh(

@@ -318,9 +318,13 @@ export function createUI(callbacks) {
           const cLi = document.createElement('li');
           const a = document.createElement('a');
           a.href = item.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = `${item.label}: ${item.value} ↗`;
+          if (/^https?:\/\//i.test(item.url)) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = `${item.label}: ${item.value} ↗`;
+          } else {
+            a.textContent = `${item.label}: ${item.value}`;
+          }
           cLi.appendChild(a);
           cList.appendChild(cLi);
         }

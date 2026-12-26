@@ -1,1001 +1,204 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Amit Yadav — Workshop Portfolio</title>
+    <meta
+      name="description"
+      content="3D workshop portfolio for Amit Yadav (iamdeathgod): coder, open source supporter, photographer, and gamer. Featuring SafeBox, a Rust AppContainer isolation tool for Windows."
+    />
+    <meta name="color-scheme" content="dark" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181f29'/%3E%3Crect x='7' y='9' width='18' height='15' rx='2' fill='none' stroke='%2349bfa9' stroke-width='2.5'/%3E%3Crect x='13' y='14' width='6' height='6' rx='1' fill='%23e6a95c'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#list-view-btn">Skip to plain list view</a>
 
-  <!-- Primary Meta Tags -->
-  <title>iamdeathgod — gaming · anime · tech</title>
-  <meta name="title" content="iamdeathgod — gaming · anime · tech" />
-  <meta name="description" content="iamdeathgod — Amit Yadav. Gaming, anime, & web dev portfolio." />
-  <meta name="keywords" content="iamdeathgod, Amit Yadav, web development, anime, gaming, software engineer" />
-  <meta name="author" content="Amit Yadav" />
+    <main id="app" class="app" aria-label="3D workshop room navigation">
+      <!-- WebGL canvas container -->
+      <div id="scene-host" class="scene-host" aria-hidden="true"></div>
 
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://iamdeathgod.tech/" />
-  <meta property="og:title" content="iamdeathgod — gaming · anime · tech" />
-  <meta property="og:description" content="iamdeathgod — Amit Yadav. Gaming, anime, & web dev portfolio." />
-  <meta property="og:image" content="https://iamdeathgod.tech/logo.svg" />
+      <!-- Screen-reader & keyboard hotspot layer synced to the 3D scene -->
+      <nav
+        id="hotspot-layer"
+        class="hotspot-layer"
+        aria-label="Workshop room objects"
+      ></nav>
 
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://iamdeathgod.tech/" />
-  <meta property="twitter:title" content="iamdeathgod — gaming · anime · tech" />
-  <meta property="twitter:description" content="iamdeathgod — Amit Yadav. Gaming, anime, & web dev portfolio." />
-  <meta property="twitter:image" content="https://iamdeathgod.tech/logo.svg" />
+      <!-- Top HUD bar -->
+      <header class="hud-top">
+        <div class="brand">
+          <h1 id="site-title" class="brand-title">Amit Yadav</h1>
+          <p id="site-subtitle" class="brand-subtitle"></p>
+        </div>
 
-  <!-- Schema.org for Google -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "name": "Amit Yadav",
-    "alternateName": "iamdeathgod",
-    "url": "https://iamdeathgod.tech/",
-    "sameAs": [
-      "https://github.com/iamdeathgod",
-      "https://twitter.com/iamdeathgod",
-      "https://instagram.com/iamdeathgod"
-    ],
-    "jobTitle": "Web Developer",
-    "description": "Gaming, anime, & web dev."
-  }
-  </script>
+        <div class="hud-actions">
+          <button
+            type="button"
+            id="motion-toggle-btn"
+            class="hud-btn"
+            aria-label="Pause ambient motion"
+          >
+            Pause motion
+          </button>
+          <button
+            type="button"
+            id="list-view-btn"
+            class="hud-btn hud-btn--primary"
+            aria-haspopup="dialog"
+            aria-controls="list-view-dialog"
+          >
+            List view
+          </button>
+        </div>
+      </header>
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-
-  <!-- GSAP -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-
-  <!-- Three.js r158 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
-
-  <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --bg: #000000;
-      --bg-surface: #0a0a0a;
-      --purple: #b366ff;
-      --cyan: #22d3ee;
-      --purple-dim: rgba(179,102,255,0.15);
-      --cyan-dim: rgba(34,211,238,0.15);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --card-bg: rgba(255,255,255,0.02);
-      --card-border: rgba(255,255,255,0.08);
-      --card-border-hover: rgba(255,255,255,0.15);
-      --glass-bg: rgba(10, 10, 10, 0.4);
-      --blur-amount: blur(24px);
-    }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Space Grotesk', sans-serif;
-      cursor: none;
-      overflow-x: hidden;
-    }
-
-    /* ─── CUSTOM CURSOR ─── */
-    #cursor-dot {
-      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--purple);
-      box-shadow: 0 0 10px var(--purple), 0 0 20px var(--purple);
-      transform: translate(-50%, -50%);
-      transition: transform .1s ease, background .2s;
-    }
-    #cursor-ring {
-      position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9998;
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1.5px solid rgba(168,85,247,0.6);
-      box-shadow: 0 0 12px rgba(168,85,247,0.3);
-      transform: translate(-50%, -50%);
-      transition: transform .18s ease, width .2s, height .2s, border-color .2s;
-    }
-    body:hover #cursor-ring { opacity: 1; }
-
-    /* ─── SCROLLBAR ─── */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, var(--purple), var(--cyan)); border-radius: 6px; }
-
-    /* ─── NAVBAR ─── */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      padding: 0 2rem;
-      height: 72px;
-      display: flex; align-items: center; justify-content: space-between;
-      background: var(--glass-bg);
-      backdrop-filter: var(--blur-amount) saturate(180%);
-      -webkit-backdrop-filter: var(--blur-amount) saturate(180%);
-      border-bottom: 1px solid var(--card-border);
-      transition: transform .4s cubic-bezier(.4,0,.2,1);
-    }
-    nav.hidden { transform: translateY(-100%); }
-
-    .nav-links { display: flex; gap: 2rem; list-style: none; }
-    .nav-links a {
-      font-family: 'Space Mono', monospace; font-size: .8rem;
-      color: var(--muted); text-decoration: none; letter-spacing: .1em;
-      text-transform: uppercase;
-      position: relative;
-      transition: color .3s ease;
-    }
-    .nav-links a::after {
-      content: '';
-      position: absolute; width: 100%; transform: scaleX(0); height: 1px; bottom: -4px; left: 0;
-      background: linear-gradient(90deg, var(--purple), var(--cyan));
-      transform-origin: bottom right;
-      transition: transform 0.3s cubic-bezier(0.86, 0, 0.07, 1);
-    }
-    .nav-links a:hover { color: var(--text); }
-    .nav-links a:hover::after { transform: scaleX(1); transform-origin: bottom left; }
-
-    /* ─── HERO ─── */
-    #hero {
-      position: relative; width: 100%; height: 100vh;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      overflow: hidden;
-    }
-
-    #three-canvas {
-      position: absolute; inset: 0;
-      width: 100%; height: 100%;
-      z-index: 0;
-    }
-
-    .hero-content {
-      position: relative; z-index: 2;
-      text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
-    }
-
-    .hero-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(3.5rem, 10vw, 8rem);
-      font-weight: 700;
-      line-height: 0.95;
-      letter-spacing: -.04em;
-      display: flex;
-    }
-
-    .hero-title .letter {
-      display: inline-block;
-      color: var(--text);
-      text-shadow: 0 0 40px rgba(255,255,255,0.1);
-      animation: letterIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-    .hero-title .letter:nth-child(n+4):nth-child(-n+8) { /* 'death' part */
-      background: linear-gradient(135deg, var(--purple) 0%, var(--cyan) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      text-shadow: none;
-      filter: drop-shadow(0 0 20px rgba(179,102,255,0.4));
-    }
-    @keyframes letterIn {
-      from { opacity: 0; transform: translateY(30px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .hero-sub {
-      font-family: 'Space Mono', monospace;
-      font-size: clamp(0.9rem, 2vw, 1.2rem);
-      color: var(--muted);
-      letter-spacing: .2em;
-      text-transform: uppercase;
-    }
-
-    .status-badge {
-      display: inline-flex; align-items: center; gap: .75rem;
-      padding: .5rem 1.25rem;
-      border: 1px solid rgba(34,211,238,0.2);
-      border-radius: 99px;
-      background: rgba(34,211,238,0.05);
-      font-size: .8rem; letter-spacing: .1em; color: var(--cyan);
-      text-transform: uppercase;
-      font-family: 'Space Mono', monospace;
-      backdrop-filter: var(--blur-amount);
-    }
-    .status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 8px var(--cyan);
-      animation: pulse-cyan 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-    @keyframes pulse-cyan {
-      0%,100% { opacity: 1; box-shadow: 0 0 8px var(--cyan); }
-      50% { opacity: .5; box-shadow: 0 0 16px var(--cyan), 0 0 32px var(--cyan); }
-    }
-
-    .hero-ctas {
-      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
-    }
-    .btn {
-      font-family: 'Space Mono', monospace;
-      font-size: .85rem; letter-spacing: .1em;
-      padding: 1rem 2rem;
-      border-radius: 12px;
-      text-decoration: none;
-      text-transform: uppercase;
-      transition: all .3s cubic-bezier(0.2, 0.8, 0.2, 1);
-      cursor: none;
-      position: relative;
-      overflow: hidden;
-    }
-    .btn::before {
-      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-      transform: translateX(-100%);
-      transition: transform 0.5s ease;
-    }
-    .btn:hover::before { transform: translateX(100%); }
-    .btn-primary {
-      background: var(--text);
-      color: var(--bg);
-      font-weight: 700;
-    }
-    .btn-primary:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 30px rgba(255,255,255,0.15);
-    }
-    .btn-secondary {
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      background: var(--glass-bg);
-      backdrop-filter: var(--blur-amount);
-    }
-    .btn-secondary:hover {
-      transform: translateY(-3px);
-      border-color: var(--card-border-hover);
-      background: rgba(255,255,255,0.05);
-    }
-
-    /* Scroll indicator */
-    .scroll-hint {
-      position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
-      z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .4rem;
-      opacity: 0;
-    }
-    .scroll-hint span { font-family: 'Space Mono', monospace; font-size: .65rem; color: var(--muted); letter-spacing: .1em; }
-    .scroll-line {
-      width: 1px; height: 40px;
-      background: linear-gradient(to bottom, var(--purple), transparent);
-      animation: scroll-drop 1.8s ease-in-out infinite;
-    }
-    @keyframes scroll-drop {
-      0% { transform: scaleY(0); transform-origin: top; opacity: 1; }
-      50% { transform: scaleY(1); transform-origin: top; opacity: 1; }
-      100% { transform: scaleY(1); transform-origin: bottom; opacity: 0; }
-    }
-
-    /* ─── SECTIONS ─── */
-    section {
-      max-width: 1200px; margin: 0 auto;
-      padding: 8rem 2rem;
-    }
-
-    .section-label {
-      font-family: 'Space Mono', monospace;
-      font-size: .85rem; letter-spacing: .2em; text-transform: uppercase;
-      color: var(--cyan); margin-bottom: 1rem;
-      display: flex; align-items: center; gap: 1rem;
-    }
-
-    .section-label::before {
-      content: '';
-      width: 2rem; height: 1px;
-      background: var(--cyan);
-    }
-
-    h2 {
-      font-size: clamp(2.5rem, 5vw, 4rem);
-      font-weight: 700; line-height: 1.1;
-      color: var(--text);
-      letter-spacing: -.02em;
-      margin-bottom: 3rem;
-    }
-
-    .divider { display: none; }
-
-    /* ─── BENTO GRID LAYOUT ─── */
-    .bento-grid {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 1.5rem;
-      grid-auto-flow: dense;
-    }
-
-    .bento-item {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 24px;
-      padding: 2.5rem;
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: var(--blur-amount);
-      transition: transform .4s cubic-bezier(0.2, 0.8, 0.2, 1),
-                  border-color .4s,
-                  box-shadow .4s,
-                  background .4s;
-    }
-
-    .bento-item::before {
-      content: '';
-      position: absolute; inset: 0;
-      background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.06), transparent 40%);
-      opacity: 0;
-      transition: opacity .3s;
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    .bento-item:hover {
-      transform: translateY(-4px) scale(1.01);
-      border-color: var(--card-border-hover);
-      background: rgba(255,255,255,0.04);
-      box-shadow: 0 30px 60px rgba(0,0,0,0.6);
-    }
-    .bento-item:hover::before { opacity: 1; }
-
-    .bento-item > * { position: relative; z-index: 2; }
-
-    /* ─── ABOUT ─── */
-    .about-bio {
-      font-size: 1.15rem; line-height: 1.8;
-      color: var(--muted);
-      margin-bottom: 2rem;
-    }
-
-    .about-item-main { grid-column: span 8; }
-    .about-item-avatar { grid-column: span 4; display: flex; align-items: center; justify-content: center; min-height: 350px;}
-
-    @media(max-width:992px){
-      .about-item-main { grid-column: span 12; }
-      .about-item-avatar { grid-column: span 12; }
-    }
-
-    /* Animated Avatar */
-    .avatar-wrap {
-      position: relative;
-      width: 280px; height: 280px;
-      margin: 0 auto;
-    }
-    .avatar-canvas {
-      width: 100%; height: 100%;
-      border-radius: 50%;
-    }
-    .avatar-ring {
-      position: absolute; inset: -8px;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg, var(--purple), var(--cyan), var(--purple));
-      animation: spin 4s linear infinite;
-      z-index: -1;
-      filter: blur(4px);
-    }
-    .avatar-ring-solid {
-      position: absolute; inset: -3px;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg, var(--purple), var(--cyan), transparent, var(--purple));
-      animation: spin 3s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .avatar-badge {
-      position: absolute; bottom: 8px; right: 8px;
-      background: var(--card-bg); border: 1px solid var(--card-border);
-      border-radius: 20px; padding: 4px 12px;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.65rem; color: var(--text);
-      white-space: nowrap;
-      backdrop-filter: var(--blur-amount);
-    }
-
-    .tags { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2rem; }
-    .tag {
-      font-family: 'Space Mono', monospace;
-      font-size: .75rem; letter-spacing: .1em;
-      padding: .5rem 1rem;
-      border-radius: 8px;
-      border: 1px solid var(--card-border);
-      background: rgba(255,255,255,0.02);
-      color: var(--muted);
-      text-transform: uppercase;
-      transition: all .3s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .tag:hover {
-      border-color: var(--purple);
-      color: var(--text);
-      background: rgba(179,102,255,0.1);
-      box-shadow: 0 0 20px rgba(179,102,255,0.2);
-      transform: translateY(-2px);
-    }
-
-    /* ─── PROJECTS ─── */
-    .project-item { grid-column: span 6; display: flex; flex-direction: column; justify-content: space-between; min-height: 280px; }
-    @media(max-width:768px){ .project-item { grid-column: span 12; } }
-
-    .project-icon { font-size: 2.5rem; margin-bottom: 1.5rem; display: block; }
-    .project-title {
-      font-size: 1.5rem; font-weight: 700; margin-bottom: .75rem;
-      color: var(--text);
-    }
-    .project-desc { font-size: 1rem; color: var(--muted); margin-bottom: 2rem; line-height: 1.6; flex-grow: 1; }
-    .project-link {
-      font-family: 'Space Mono', monospace;
-      font-size: .8rem; letter-spacing: .1em; text-transform: uppercase;
-      color: var(--text); text-decoration: none;
-      display: inline-flex; align-items: center; gap: .5rem;
-      font-weight: 700;
-      transition: gap .3s, color .3s;
-    }
-    .project-link::after { content: '↗'; transition: transform .3s; }
-    .project-item:hover .project-link { gap: 1rem; color: var(--cyan); }
-    .project-item:hover .project-link::after { transform: translate(2px, -2px); }
-
-    /* ─── SOCIALS ─── */
-    #socials { padding-bottom: 6rem; }
-
-    .social-item { grid-column: span 3; text-align: center; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;}
-    @media(max-width:992px){ .social-item { grid-column: span 6; } }
-    @media(max-width:480px){ .social-item { grid-column: span 12; } }
-
-    .social-link {
-      display: flex; flex-direction: column; align-items: center; gap: 1rem;
-      color: var(--muted); text-decoration: none;
-      font-family: 'Space Mono', monospace; font-size: .85rem; letter-spacing: .05em;
-      transition: color .3s, transform .3s;
-      width: 100%; height: 100%;
-    }
-    .social-link svg { width: 32px; height: 32px; flex-shrink: 0; transition: transform .3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .social-item:hover .social-link { color: var(--text); }
-    .social-item:hover svg { transform: scale(1.2); color: var(--purple); }
-
-    .discord-note {
-      font-family: 'Space Mono', monospace; font-size: .8rem;
-      color: var(--muted); margin-top: 3rem; text-align: center;
-      letter-spacing: .05em;
-    }
-
-    /* ─── FOOTER ─── */
-    footer {
-      text-align: center; padding: 3rem 2rem;
-      border-top: 1px solid var(--card-border);
-      font-family: 'Space Mono', monospace; font-size: .72rem; color: var(--muted);
-      letter-spacing: .08em;
-    }
-    footer span {
-      background: linear-gradient(135deg, var(--purple), var(--cyan));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-
-    /* ─── REVEAL ─── */
-    .reveal { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-    .reveal-init { opacity: 0; transform: translateY(60px) scale(0.95); filter: blur(10px); }
-
-    /* ─── NOISE overlay ─── */
-    body::before {
-      content: '';
-      position: fixed; inset: 0; z-index: 1; pointer-events: none;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-      opacity: .025;
-    }
-
-    /* ─── Glow orbs ─── */
-    .orb {
-      position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(120px);
-    }
-    .orb-1 {
-      width: 600px; height: 600px; top: -200px; left: -200px;
-      background: radial-gradient(circle, rgba(179,102,255,0.08), transparent 70%);
-    }
-    .orb-2 {
-      width: 500px; height: 500px; bottom: -150px; right: -150px;
-      background: radial-gradient(circle, rgba(34,211,238,0.08), transparent 70%);
-    }
-
-    @media(max-width:640px) {
-      .nav-links { display: none; }
-      .hero-title { font-size: clamp(2.2rem, 12vw, 3.5rem); }
-    }
-  </style>
-</head>
-<body>
-
-<!-- Cursor -->
-<div id="cursor-dot"></div>
-<div id="cursor-ring"></div>
-
-<!-- Ambient orbs -->
-<div class="orb orb-1"></div>
-<div class="orb orb-2"></div>
-
-<!-- ─── NAVBAR ─── -->
-<nav id="navbar">
-  <a href="#hero" style="text-decoration:none;cursor:none;">
-    <svg viewBox="0 0 200 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="height:44px;width:auto">
-      <defs>
-        <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#a855f7"/>
-          <stop offset="100%" stop-color="#06b6d4"/>
-        </linearGradient>
-        <filter id="glow">
-          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-      </defs>
-      <text x="8" y="30" font-family="Space Mono,monospace" font-size="20" font-weight="700" fill="url(#lg)" filter="url(#glow)">iamdeathgod</text>
-      <text x="8" y="42" font-family="Space Mono,monospace" font-size="7" fill="#475569" letter-spacing="3">// GAMING · ANIME · TECH</text>
-    </svg>
-  </a>
-  <ul class="nav-links">
-    <li><a href="#about">About</a></li>
-    <li><a href="#projects">Build</a></li>
-    <li><a href="#socials">Socials</a></li>
-  </ul>
-</nav>
-
-<!-- ─── HERO ─── -->
-<section id="hero">
-  <canvas id="three-canvas"></canvas>
-
-  <div class="hero-content">
-    <div class="status-badge" id="status-badge">
-      <span class="status-dot"></span>
-      open to collabs
-    </div>
-
-    <h1 class="hero-title" id="hero-title">
-      <!-- letters injected by JS -->
-    </h1>
-
-    <p class="hero-sub" id="hero-sub">// gaming · anime · tech</p>
-
-    <div class="hero-ctas" id="hero-ctas">
-      <a href="#projects" class="btn btn-primary">View Projects</a>
-      <a href="https://blog.iamdeathgod.tech" class="btn btn-secondary" target="_blank" rel="noopener">Read Blog</a>
-    </div>
-  </div>
-
-  <div class="scroll-hint" id="scroll-hint">
-    <div class="scroll-line"></div>
-    <span>scroll</span>
-  </div>
-</section>
-
-<!-- ─── ABOUT ─── -->
-<section id="about">
-  <div class="reveal">
-    <p class="section-label">// 001 — about</p>
-    <h2>Who is deathgod?</h2>
-  </div>
-  <div class="bento-grid">
-    <div class="bento-item about-item-main reveal">
-      <p class="about-bio">
-        I'm Amit — I spend too much time gaming, watching anime, and building things on the internet.
-        When I'm not doing that, I'm exploring new technologies and writing about my journey.
-      </p>
-      <div class="tags">
-        <span class="tag">⚔️ Gaming</span>
-        <span class="tag">🌸 Anime</span>
-        <span class="tag">💻 Web Dev</span>
-        <span class="tag">🦉 Night Owl</span>
-        <span class="tag">🖤 OLED Enjoyer</span>
+      <!-- Hover / focus label tooltip -->
+      <div id="hover-pill" class="hover-pill" hidden aria-live="polite">
+        <span id="hover-pill-title" class="hover-pill-title"></span>
+        <span id="hover-pill-hint" class="hover-pill-hint"></span>
       </div>
-    </div>
-    <div class="bento-item about-item-avatar reveal about-skull">
-      <div class="avatar-wrap">
-        <div class="avatar-ring"></div>
-        <div class="avatar-ring-solid"></div>
-        <canvas id="avatar-canvas" class="avatar-canvas"></canvas>
-        <div class="avatar-badge">☠️ iamdeathgod</div>
+
+      <!-- Subtle bottom hint + quick jump bar for keyboard/touch users -->
+      <footer id="hud-bottom" class="hud-bottom">
+        <p id="hud-hint" class="hud-hint"></p>
+        <div id="room-status" class="room-status" role="status" aria-live="polite"></div>
+      </footer>
+
+      <!-- Non-modal SafeBox detail panel (keeps the 3D lockbox interactive & visible) -->
+      <aside
+        id="safebox-panel"
+        class="detail-panel"
+        aria-labelledby="safebox-panel-title"
+        hidden
+      >
+        <div class="detail-panel__head">
+          <button
+            type="button"
+            id="back-to-room-btn"
+            class="back-btn"
+          >
+            ← Back to room
+            <span class="kbd">Esc</span>
+          </button>
+          <span id="safebox-license" class="meta-tag"></span>
+        </div>
+
+        <div class="detail-panel__body" id="safebox-panel-body"></div>
+      </aside>
+
+      <!-- Non-modal CRT Terminal panel (keeps the 3D monitor & keyboard visible) -->
+      <aside
+        id="terminal-panel"
+        class="detail-panel detail-panel--terminal"
+        aria-labelledby="terminal-panel-title"
+        hidden
+      >
+        <div class="detail-panel__head">
+          <button
+            type="button"
+            id="terminal-back-btn"
+            class="back-btn"
+          >
+            ← Back to room
+            <span class="kbd">Esc</span>
+          </button>
+          <span class="meta-tag">GitHub API · Live</span>
+        </div>
+
+        <div class="detail-panel__body terminal-body">
+          <div>
+            <p class="panel-eyebrow">CRT monitor · Shell</p>
+            <h2 id="terminal-panel-title" class="panel-title">CRT Terminal</h2>
+            <p id="terminal-panel-subtitle" class="panel-tagline"></p>
+          </div>
+
+          <div id="terminal-quick-cmds" class="term-cmds" aria-label="Quick terminal commands"></div>
+
+          <div
+            id="terminal-output"
+            class="term-output"
+            role="log"
+            aria-live="polite"
+            aria-label="Terminal output"
+          ></div>
+
+          <form id="terminal-form" class="term-form" autocomplete="off">
+            <label for="terminal-input" class="sr-only">Terminal command</label>
+            <span id="terminal-prompt" class="term-prompt" aria-hidden="true"></span>
+            <input
+              id="terminal-input"
+              class="term-input"
+              type="text"
+              spellcheck="false"
+              autocapitalize="none"
+              placeholder="help"
+            />
+            <button type="submit" class="hud-btn">Run</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- WebGL fallback message (shown only if WebGL fails to initialize) -->
+      <section id="webgl-fallback" class="webgl-fallback" hidden>
+        <h2>3D view unavailable</h2>
+        <p>
+          WebGL could not start on this device. Open the plain list view to
+          browse SafeBox and all workshop sections.
+        </p>
+        <button type="button" id="fallback-list-btn" class="hud-btn hud-btn--primary">
+          Open list view
+        </button>
+      </section>
+    </main>
+
+    <!-- Native accessible modal dialog for plain List View -->
+    <dialog id="list-view-dialog" class="list-dialog" aria-labelledby="list-dialog-title">
+      <div class="list-dialog__inner">
+        <div class="list-dialog__head">
+          <div>
+            <h2 id="list-dialog-title" class="list-dialog__title">Workshop Index</h2>
+            <p id="list-dialog-subtitle" class="list-dialog__subtitle"></p>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="hud-btn" autofocus>Close</button>
+          </form>
+        </div>
+
+        <div id="list-view-content" class="list-dialog__content"></div>
       </div>
-    </div>
-  </div>
-</section>
+    </dialog>
 
-<!-- ─── PROJECTS ─── -->
-<section id="projects">
-  <div class="reveal">
-    <p class="section-label">// 002 — what i build</p>
-    <h2>Projects</h2>
-  </div>
-  <div class="bento-grid">
-    <div class="bento-item project-item reveal">
-      <div>
-        <span class="project-icon">⚡</span>
-        <div class="project-title">AI Image Generator</div>
-        <p class="project-desc">Free AI image generation — create anything you can imagine, powered by cutting-edge models.</p>
+    <noscript>
+      <div class="noscript-card">
+        <h1>Amit Yadav (iamdeathgod)</h1>
+        <p>Coder, open source supporter, photographer, and gamer.</p>
+        <h2>SafeBox</h2>
+        <p>
+          An open-source (MIT) Rust app for Windows 10/11 that runs untrusted
+          programs in an isolated AppContainer with zero capabilities and no
+          network access. SafeBox reduces risk, but it does not make malware
+          safe.
+        </p>
+        <p>
+          <a href="https://github.com/iamdeathgod/SafeBoxx">SafeBox repository</a>
+          ·
+          <a href="https://github.com/iamdeathgod/SafeBoxx/releases">Releases</a>
+        </p>
       </div>
-      <a href="https://gen.iamdeathgod.tech" class="project-link" target="_blank" rel="noopener">Launch App</a>
-    </div>
-    <div class="bento-item project-item reveal">
-      <div>
-        <span class="project-icon">✍️</span>
-        <div class="project-title">Blog</div>
-        <p class="project-desc">Gaming, anime & tech. Thoughts that matter from someone who lives in the dark.</p>
-      </div>
-      <a href="https://blog.iamdeathgod.tech" class="project-link" target="_blank" rel="noopener">Read Articles</a>
-    </div>
-  </div>
-</section>
+    </noscript>
 
-<!-- ─── SOCIALS ─── -->
-<section id="socials">
-  <div class="reveal">
-    <p class="section-label">// 003 — find me</p>
-    <h2>Socials</h2>
-  </div>
-  <div class="bento-grid">
-    <div class="bento-item social-item reveal">
-      <a href="https://github.com/iamdeathgod" class="social-link" aria-label="GitHub profile of iamdeathgod" target="_blank" rel="noopener">
-        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
-        GitHub
-      </a>
-    </div>
-    <div class="bento-item social-item reveal">
-      <a href="https://twitter.com/iamdeathgod" class="social-link" aria-label="Twitter profile of iamdeathgod" target="_blank" rel="noopener">
-        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-        Twitter / X
-      </a>
-    </div>
-    <div class="bento-item social-item reveal">
-      <a href="https://instagram.com/iamdeathgod" class="social-link" aria-label="Instagram profile of iamdeathgod" target="_blank" rel="noopener">
-        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-        Instagram
-      </a>
-    </div>
-    <div class="bento-item social-item reveal">
-      <div class="social-link" aria-label="Discord username of iamdeathgod" style="cursor:none;">
-        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.492c-1.53-.69-3.17-1.2-4.885-1.49a.075.075 0 00-.079.036c-.21.369-.444.85-.608 1.23a18.566 18.566 0 00-5.487 0 12.36 12.36 0 00-.617-1.23A.077.077 0 008.562 3c-1.714.29-3.354.8-4.885 1.491a.07.07 0 00-.032.027C.533 9.093-.32 13.555.099 17.961a.08.08 0 00.031.055 20.03 20.03 0 005.993 2.98.078.078 0 00.084-.026c.462-.62.874-1.275 1.226-1.963.021-.04.001-.088-.041-.104a13.201 13.201 0 01-1.872-.878.075.075 0 01-.008-.125c.126-.093.252-.19.372-.287a.075.075 0 01.078-.01c3.927 1.764 8.18 1.764 12.061 0a.075.075 0 01.079.009c.12.098.245.195.372.288a.075.075 0 01-.006.125c-.598.344-1.22.635-1.873.877a.075.075 0 00-.041.105c.36.687.772 1.341 1.225 1.962a.077.077 0 00.084.028 19.963 19.963 0 006.002-2.981.076.076 0 00.032-.054c.5-5.094-.838-9.52-3.549-13.442a.06.06 0 00-.031-.028zM8.02 15.278c-1.182 0-2.157-1.069-2.157-2.38 0-1.312.956-2.38 2.157-2.38 1.21 0 2.176 1.077 2.157 2.38 0 1.312-.956 2.38-2.157 2.38zm7.975 0c-1.183 0-2.157-1.069-2.157-2.38 0-1.312.955-2.38 2.157-2.38 1.21 0 2.176 1.077 2.157 2.38 0 1.312-.946 2.38-2.157 2.38z"/></svg>
-        iamdeathgodd
-      </div>
-    </div>
-  </div>
-  <p class="discord-note reveal">☝️ Discord display only — DM me there</p>
-</section>
-
-<!-- ─── FOOTER ─── -->
-<footer>
-  <p>built with ☠️ by <span>iamdeathgod</span> · © 2026</p>
-</footer>
-
-<script>
-// ═══════════════════════════════════════════════════════
-// CURSOR
-// ═══════════════════════════════════════════════════════
-const dot = document.getElementById('cursor-dot');
-const ring = document.getElementById('cursor-ring');
-let mx = 0, my = 0, rx = 0, ry = 0;
-
-document.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY;
-  dot.style.left = mx + 'px';
-  dot.style.top = my + 'px';
-});
-
-function lerpCursor() {
-  rx += (mx - rx) * 0.12;
-  ry += (my - ry) * 0.12;
-  ring.style.left = rx + 'px';
-  ring.style.top = ry + 'px';
-  requestAnimationFrame(lerpCursor);
-}
-lerpCursor();
-
-document.querySelectorAll('a, button, .tag, .bento-item').forEach(el => {
-  el.addEventListener('mouseenter', () => {
-    dot.style.transform = 'translate(-50%,-50%) scale(2.5)';
-    dot.style.background = 'rgba(34,211,238,0.8)';
-    dot.style.boxShadow = '0 0 10px rgba(34,211,238,0.5)';
-    ring.style.width = '48px'; ring.style.height = '48px';
-    ring.style.borderColor = 'rgba(34,211,238,0.4)';
-    ring.style.boxShadow = 'none';
-  });
-  el.addEventListener('mouseleave', () => {
-    dot.style.transform = 'translate(-50%,-50%) scale(1)';
-    dot.style.background = 'var(--purple)';
-    dot.style.boxShadow = '0 0 10px var(--purple), 0 0 20px var(--purple)';
-    ring.style.width = '36px'; ring.style.height = '36px';
-    ring.style.borderColor = 'rgba(179,102,255,0.6)';
-    ring.style.boxShadow = '0 0 12px rgba(179,102,255,0.3)';
-  });
-});
-
-// Magnetic effect for Bento items and social links
-document.querySelectorAll('.bento-item').forEach(item => {
-  item.addEventListener('mousemove', e => {
-    const rect = item.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    item.style.setProperty('--mouse-x', `${x}px`);
-    item.style.setProperty('--mouse-y', `${y}px`);
-
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    const rotateX = ((y - centerY) / centerY) * -2;
-    const rotateY = ((x - centerX) / centerX) * 2;
-
-    item.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
-  });
-
-  item.addEventListener('mouseleave', () => {
-    item.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
-  });
-});
-
-// ═══════════════════════════════════════════════════════
-// THREE.JS BACKGROUND
-// ═══════════════════════════════════════════════════════
-(function initThree() {
-  const canvas = document.getElementById('three-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setClearColor(0x000000, 1);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-  camera.position.z = 28;
-
-  // Particles
-  const particleCount = 1400;
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(particleCount * 3);
-  const colors = new Float32Array(particleCount * 3);
-
-  for (let i = 0; i < particleCount; i++) {
-    pos[i * 3]     = (Math.random() - 0.5) * 100;
-    pos[i * 3 + 1] = (Math.random() - 0.5) * 100;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
-    const t = Math.random();
-    colors[i * 3]     = 0.66 + t * (0.024 - 0.66);
-    colors[i * 3 + 1] = 0.33 + t * (0.714 - 0.33);
-    colors[i * 3 + 2] = 0.97 + t * (0.831 - 0.97);
-  }
-
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const particleMat = new THREE.PointsMaterial({
-    size: 0.18,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.75,
-    sizeAttenuation: true,
-  });
-
-  const particles = new THREE.Points(geo, particleMat);
-  scene.add(particles);
-
-  // Wireframe Icosahedron
-  const icoGeo = new THREE.IcosahedronGeometry(6, 1);
-  const icoMat = new THREE.MeshBasicMaterial({
-    color: 0xb366ff,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.18,
-  });
-  const ico = new THREE.Mesh(icoGeo, icoMat);
-  scene.add(ico);
-
-  // Second ico ring
-  const icoGeo2 = new THREE.IcosahedronGeometry(9, 1);
-  const icoMat2 = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.07,
-  });
-  const ico2 = new THREE.Mesh(icoGeo2, icoMat2);
-  scene.add(ico2);
-
-  // Mouse parallax
-  let tx = 0, ty = 0;
-  document.addEventListener('mousemove', e => {
-    tx = (e.clientX / window.innerWidth - 0.5) * 2;
-    ty = (e.clientY / window.innerHeight - 0.5) * 2;
-  });
-
-  let clock = new THREE.Clock();
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-
-    particles.rotation.y = t * 0.02;
-    particles.rotation.x = t * 0.008;
-
-    ico.rotation.y = t * 0.25;
-    ico.rotation.x = t * 0.14;
-    ico2.rotation.y = -t * 0.12;
-    ico2.rotation.z = t * 0.09;
-
-    camera.position.x += (tx * 2 - camera.position.x) * 0.03;
-    camera.position.y += (-ty * 1.5 - camera.position.y) * 0.03;
-    camera.lookAt(scene.position);
-
-    renderer.render(scene, camera);
-  }
-  animate();
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-})();
-
-// ═══════════════════════════════════════════════════════
-// AVATAR CANVAS — rotating skull/geometry in about section
-// ═══════════════════════════════════════════════════════
-(function initAvatar() {
-  const canvas = document.getElementById('avatar-canvas');
-  if (!canvas) return;
-  const size = 280;
-  canvas.width = size; canvas.height = size;
-  const renderer2 = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer2.setSize(size, size);
-  renderer2.setPixelRatio(window.devicePixelRatio);
-  renderer2.setClearColor(0x000000, 0);
-
-  const scene2 = new THREE.Scene();
-  const cam2 = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  cam2.position.set(0, 0, 3.5);
-
-  // Outer icosahedron wireframe
-  const outerGeo = new THREE.IcosahedronGeometry(1.3, 1);
-  const outerMat = new THREE.MeshBasicMaterial({ color: 0xb366ff, wireframe: true, transparent: true, opacity: 0.4 });
-  const outer = new THREE.Mesh(outerGeo, outerMat);
-  scene2.add(outer);
-
-  // Inner dodecahedron wireframe
-  const innerGeo = new THREE.DodecahedronGeometry(0.85, 0);
-  const innerMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.6 });
-  const inner = new THREE.Mesh(innerGeo, innerMat);
-  scene2.add(inner);
-
-  // Skull text in center using sprite
-  const spriteCanvas = document.createElement('canvas');
-  spriteCanvas.width = 256; spriteCanvas.height = 256;
-  const ctx2 = spriteCanvas.getContext('2d');
-  ctx2.font = '120px serif';
-  ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-  ctx2.fillText('☠️', 128, 128);
-  const spriteTex = new THREE.CanvasTexture(spriteCanvas);
-  const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, transparent: true });
-  const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(1.2, 1.2, 1);
-  scene2.add(sprite);
-
-  // Ambient particles
-  const pts = [];
-  for (let i = 0; i < 80; i++) {
-    pts.push((Math.random()-0.5)*4, (Math.random()-0.5)*4, (Math.random()-0.5)*4);
-  }
-  const ptGeo = new THREE.BufferGeometry();
-  ptGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  const ptMat = new THREE.PointsMaterial({ color: 0xb366ff, size: 0.04, transparent: true, opacity: 0.7 });
-  scene2.add(new THREE.Points(ptGeo, ptMat));
-
-  let t2 = 0;
-  function animAvatar() {
-    requestAnimationFrame(animAvatar);
-    t2 += 0.008;
-    outer.rotation.y = t2;
-    outer.rotation.x = t2 * 0.4;
-    inner.rotation.y = -t2 * 1.3;
-    inner.rotation.z = t2 * 0.6;
-    sprite.position.y = Math.sin(t2 * 2) * 0.05;
-    renderer2.render(scene2, cam2);
-  }
-  animAvatar();
-})();
-
-// ═══════════════════════════════════════════════════════
-// GSAP HERO ANIMATION
-// ═══════════════════════════════════════════════════════
-
-// Build letters with CSS animation stagger (no GSAP dependency)
-const titleEl = document.getElementById('hero-title');
-'iamdeathgod'.split('').forEach((ch, i) => {
-  const span = document.createElement('span');
-  span.className = 'letter';
-  span.textContent = ch;
-  span.style.animationDelay = (0.3 + i * 0.06) + 's';
-  titleEl.appendChild(span);
-});
-
-// Force all hero elements visible immediately as fallback
-function forceHeroVisible() {
-  document.querySelectorAll('.letter').forEach(l => { l.style.opacity = '1'; l.style.transform = 'none'; });
-  ['#status-badge','#hero-sub','#hero-ctas'].forEach(sel => {
-    const el = document.querySelector(sel);
-    if (el) { el.style.opacity = '1'; el.style.transform = 'none'; }
-  });
-}
-setTimeout(forceHeroVisible, 2500);
-
-// GSAP scroll reveals only (not hero)
-gsap.registerPlugin(ScrollTrigger);
-document.querySelectorAll('.reveal').forEach(el => {
-  el.classList.add('reveal-init');
-  gsap.fromTo(el,
-    { opacity: 0, y: 60, scale: 0.95, filter: 'blur(10px)' },
-    {
-      opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1.2, ease: 'power3.out',
-      scrollTrigger: {
-        trigger: el,
-        start: 'top 90%',
-        toggleActions: 'play none none none',
-      }
-    }
-  );
-});
-
-// Fallback: ensure all reveals become visible after 3s no matter what
-setTimeout(() => {
-  document.querySelectorAll('.reveal').forEach(el => {
-    if (parseFloat(getComputedStyle(el).opacity) < 0.5) {
-      gsap.to(el, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.8 });
-    }
-  });
-}, 3000);
-
-// ═══════════════════════════════════════════════════════
-// NAVBAR HIDE/SHOW ON SCROLL
-// ═══════════════════════════════════════════════════════
-const navbar = document.getElementById('navbar');
-let lastScroll = 0;
-
-window.addEventListener('scroll', () => {
-  const cur = window.scrollY;
-  if (cur > lastScroll && cur > 80) {
-    navbar.classList.add('hidden');
-  } else {
-    navbar.classList.remove('hidden');
-  }
-  lastScroll = cur;
-}, { passive: true });
-
-// ═══════════════════════════════════════════════════════
-// MAGNETIC SOCIAL LINKS
-// ═══════════════════════════════════════════════════════
-document.querySelectorAll('.social-item .social-link[href]').forEach(link => {
-  link.addEventListener('mousemove', e => {
-    const r = link.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    const dx = (e.clientX - cx) * 0.28;
-    const dy = (e.clientY - cy) * 0.28;
-    gsap.to(link.querySelector('svg'), { x: dx, y: dy, duration: 0.3, ease: 'power2.out' });
-  });
-  link.addEventListener('mouseleave', () => {
-    gsap.to(link.querySelector('svg'), { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1,0.4)' });
-  });
-});
-
-// ═══════════════════════════════════════════════════════
-// SMOOTH SCROLL LINKS
-// ═══════════════════════════════════════════════════════
-document.querySelectorAll('a[href^="#"]').forEach(a => {
-  a.addEventListener('click', e => {
-    const target = document.querySelector(a.getAttribute('href'));
-    if (target) {
-      e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
-  });
-});
-</script>
-</body>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

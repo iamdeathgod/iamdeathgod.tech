@@ -460,6 +460,7 @@ export function createUI(callbacks) {
     terminalPanel.hidden = panelId !== 'terminal';
 
     const isGeneric =
+      panelId === 'agentboxx' ||
       panelId === 'photos' ||
       panelId === 'games' ||
       panelId === 'garden' ||

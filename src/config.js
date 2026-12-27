@@ -153,6 +153,48 @@ export const SITE_CONFIG = {
     ],
   },
 
+  // AgentBoxx — Linux bubblewrap sandbox for AI coding agents (verified from github.com/iamdeathgod/agentboxx)
+  agentboxx: {
+    id: 'agentboxx',
+    title: 'AgentBoxx',
+    eyebrow: 'Linux sandbox · Python 3.10+ · bubblewrap',
+    tagline: 'Run AI coding agents in a safe bubblewrap sandbox on Linux, with review, apply, discard, and undo.',
+    license: 'MIT License',
+    repoUrl: 'https://github.com/iamdeathgod/agentboxx',
+    designUrl: 'https://github.com/iamdeathgod/agentboxx/blob/main/DESIGN.md',
+    securityUrl: 'https://github.com/iamdeathgod/agentboxx/blob/main/SECURITY.md',
+    contributingUrl: 'https://github.com/iamdeathgod/agentboxx/blob/main/CONTRIBUTING.md',
+    summary:
+      'Runs AI coding agents on a copy of your project inside Linux namespaces via bubblewrap — hiding your real home folder, clearing environment secrets, and letting you inspect every diff before touching the original. No virtual machines or Docker; minimal Python 3.10+ standard library dependencies (plus optional tkinter GUI).',
+    limitsNotice:
+      'AgentBoxx reduces blast radius, but it is not a bulletproof boundary: it shares the Linux kernel (not a VM), cloud agents need --network on (so files in the working copy and the agent’s own login can be sent out), there is no disk quota yet, and changes you apply run on your host.',
+    commands: [
+      'agentboxx run ./my-project -- /bin/sh -c \'echo "hello" > note.txt\'',
+      'agentboxx diff',
+      'agentboxx apply   # or: agentboxx discard',
+      'agentboxx undo',
+      'agentboxx gui     # optional desktop window',
+    ],
+    facts: [
+      {
+        label: 'Fail closed',
+        value: 'If bubblewrap is missing or blocked (such as stock Ubuntu 24.04 AppArmor userns restrictions), AgentBoxx stops with a clear error instead of running unprotected.',
+      },
+      {
+        label: 'Supported agents',
+        value: 'Claude Code (claude) and Antigravity CLI (agy), installed and signed in inside isolated AgentBoxx storage separate from your real $HOME.',
+      },
+      {
+        label: 'Resource limits',
+        value: 'Supports --network {on,off}, --memory SIZE (systemd cgroup v2 or RLIMIT_AS), --cpu-seconds N, and --cpu-quota PCT.',
+      },
+      {
+        label: 'Safety defaults',
+        value: 'Network defaults off for run (on with warning for launch), .git/ is auto-skipped on apply, and session logs use mode 0600 without secret env values.',
+      },
+    ],
+  },
+
   // Film camera (500px external link — strictly NO gallery/photos hosted on this site)
   photos: {
     title: 'Photography',
@@ -255,11 +297,29 @@ export const SITE_CONFIG = {
       },
     },
     {
+      id: 'agentboxx',
+      label: 'AgentBoxx',
+      objectName: 'Mini sandbox box',
+      status: 'active',
+      summary: 'Run AI coding agents in a Linux bubblewrap sandbox with review, apply, discard, and undo (MIT, Python 3.10+).',
+      url: 'https://github.com/iamdeathgod/agentboxx',
+      camera: {
+        position: [1.08, 1.24, 0.08],
+        target: [1.26, 0.88, -0.92],
+        fov: 38,
+      },
+      cameraPortrait: {
+        position: [1.08, 1.32, 0.24],
+        target: [1.12, 0.70, -0.92],
+        fov: 48,
+      },
+    },
+    {
       id: 'terminal',
       label: 'CRT Terminal',
       objectName: 'CRT monitor',
       status: 'active',
-      summary: 'Public GitHub repositories loaded from the GitHub API. Commands: help, projects, safebox, photos, games, about.',
+      summary: 'Public GitHub repositories loaded from the GitHub API. Commands: help, projects, safebox, agentboxx, photos, games, about.',
       url: 'https://github.com/iamdeathgod?tab=repositories',
       camera: {
         position: [-0.36, 1.24, -0.26],
@@ -375,11 +435,11 @@ export const SITE_CONFIG = {
     subtitle: 'Public GitHub repositories · no stars, no invented entries',
     apiUrl: 'https://api.github.com/users/iamdeathgod/repos?sort=updated&per_page=30',
     githubProfileReposUrl: 'https://github.com/iamdeathgod?tab=repositories',
-    excludeRepos: ['safeboxx'],
-    commands: ['help', 'projects', 'safebox', 'photos', 'games', 'about'],
+    excludeRepos: ['safeboxx', 'agentboxx'],
+    commands: ['help', 'projects', 'safebox', 'agentboxx', 'photos', 'games', 'about'],
     welcomeLines: [
       'Workshop shell ready. Type a command or click one below.',
-      'Available: help, projects, safebox, photos, games, about',
+      'Available: help, projects, safebox, agentboxx, photos, games, about',
     ],
     photosInfo: {
       note: 'No photos or gallery are hosted on this site.',

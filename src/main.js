@@ -164,6 +164,9 @@ function init() {
     onOpenSafeBox: () => {
       handleSelectSection('safebox');
     },
+    onOpenAgentBoxx: () => {
+      handleSelectSection('agentboxx');
+    },
     onKeyType: (key) => {
       room.pressKey(key);
       if (userPausedMotion && !isTabHidden) {
@@ -221,6 +224,7 @@ function init() {
     }
 
     if (
+      sectionId === 'agentboxx' ||
       sectionId === 'games' ||
       sectionId === 'garden' ||
       sectionId === 'opensource' ||

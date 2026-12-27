@@ -9,7 +9,7 @@ import { fetchPublicRepos } from '../services/github.js';
  * - Command history via ArrowUp/ArrowDown
  * - Keystroke pass-through to animate the 3D mechanical keyboard
  */
-export function createTerminalController({ onScreenUpdate, onOpenSafeBox, onKeyType, onReposLoaded }) {
+export function createTerminalController({ onScreenUpdate, onOpenSafeBox, onOpenAgentBoxx, onKeyType, onReposLoaded }) {
   const cfg = SITE_CONFIG.terminal;
   const subtitleEl = document.getElementById('terminal-panel-subtitle');
   const quickCmdsEl = document.getElementById('terminal-quick-cmds');
@@ -166,11 +166,12 @@ export function createTerminalController({ onScreenUpdate, onOpenSafeBox, onKeyT
     const entry = createEntry(trimmed);
 
     if (cmd === 'help') {
-      addParagraph(entry, 'Commands:\n  help      Show this list\n  projects  Other public GitHub repos (live API)\n  safebox   Main Rust AppContainer project\n  photos    500px profile link (no gallery here)\n  games     Games on the shelf\n  about     Who built this workshop\n  clear     Clear output');
+      addParagraph(entry, 'Commands:\n  help       Show this list\n  projects   Other public GitHub repos (live API)\n  safebox    Main Rust AppContainer project\n  agentboxx  Linux bubblewrap AI agent sandbox\n  photos     500px profile link (no gallery here)\n  games      Games on the shelf\n  about      Who built this workshop\n  clear      Clear output');
       pushScreenLines([
         { text: `${cfg.prompt} help`, color: '#e6c27a' },
         { text: 'help  projects  safebox', color: '#6be0a6' },
-        { text: 'photos  games  about  clear', color: '#6be0a6' },
+        { text: 'agentboxx  photos  games', color: '#6be0a6' },
+        { text: 'about  clear', color: '#6be0a6' },
       ]);
     } else if (cmd === 'projects') {
       await runProjects(entry);
@@ -198,6 +199,30 @@ export function createTerminalController({ onScreenUpdate, onOpenSafeBox, onKeyT
         { text: `${cfg.prompt} safebox`, color: '#e6c27a' },
         { text: `SafeBox ${sb.latestVersion} (MIT, Rust)`, color: '#6be0a6' },
         { text: 'AppContainer, 0 caps, no net.', color: '#6be0a6' },
+      ]);
+    } else if (cmd === 'agentboxx') {
+      const ab = SITE_CONFIG.agentboxx;
+      addParagraph(entry, `${ab.title} (${ab.license})\n${ab.tagline}`);
+      addParagraph(entry, ab.limitsNotice, 'term-entry__muted');
+
+      const repoLink = document.createElement('a');
+      repoLink.href = ab.repoUrl;
+      repoLink.target = '_blank';
+      repoLink.rel = 'noopener noreferrer';
+      repoLink.textContent = 'AgentBoxx repository ↗';
+      entry.appendChild(repoLink);
+
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'term-action-btn';
+      jumpBtn.textContent = 'Inspect AgentBoxx →';
+      jumpBtn.addEventListener('click', () => onOpenAgentBoxx?.());
+      entry.appendChild(jumpBtn);
+
+      pushScreenLines([
+        { text: `${cfg.prompt} agentboxx`, color: '#e6c27a' },
+        { text: 'AgentBoxx (MIT, bubblewrap)', color: '#6be0a6' },
+        { text: 'diff / apply / discard / undo', color: '#6be0a6' },
       ]);
     } else if (cmd === 'photos') {
       addParagraph(entry, cfg.photosInfo.note);

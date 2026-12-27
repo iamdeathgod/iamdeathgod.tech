@@ -5,6 +5,7 @@ import {
   createCrtDisplay,
   createDeskWoodTexture,
   createFloorTexture,
+  createLabelTexture,
   createLampPoolTexture,
   createPosterTexture,
   createRainTexture,
@@ -591,6 +592,90 @@ export function buildWorkshopRoom(theme) {
   plantHit.position.set(0, 0.18, 0);
   plantGroup.add(plantHit);
   registerHit(plantHit, 'garden', [1.16, deskY + 0.38, -1.56]);
+
+  // --- AgentBoxx Mini Linux Sandbox Box (front-right of desk, clear of camera & plant) ---
+  const abGroup = new THREE.Group();
+  abGroup.position.set(1.12, deskY, -0.92);
+  abGroup.rotation.y = -0.22;
+  addShadow(root, 0.36, 0.28, 1.12, deskY + 0.002, -0.92, 0.55);
+
+  const abPlinthMat = new THREE.MeshStandardMaterial({ color: 0x1e2934, roughness: 0.5, metalness: 0.45 });
+  const abPostMat = new THREE.MeshStandardMaterial({ color: 0x161d26, roughness: 0.6, metalness: 0.4 });
+  const abGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x62d6bc,
+    transparent: true,
+    opacity: 0.24,
+    roughness: 0.16,
+    metalness: 0.1,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const abPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.028, 0.20), abPlinthMat);
+  abPlinth.position.y = 0.014;
+  abGroup.add(abPlinth);
+
+  const abPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.20, 0.024),
+    new THREE.MeshBasicMaterial({ map: createLabelTexture('AGENTBOXX', '#15202b', '#8ef0d4', '#49bfa9') })
+  );
+  abPlate.position.set(-0.015, 0.014, 0.101);
+  abGroup.add(abPlate);
+
+  const abLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.006, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0x5ee6ce })
+  );
+  abLed.position.set(0.105, 0.014, 0.102);
+  abGroup.add(abLed);
+
+  // Translucent bubblewrap-teal containment shell
+  const abW = 0.21;
+  const abH = 0.14;
+  const abD = 0.15;
+  const abShell = new THREE.Mesh(new THREE.BoxGeometry(abW, abH, abD), abGlassMat);
+  abShell.position.y = 0.028 + abH / 2;
+  abGroup.add(abShell);
+
+  const abPostGeo = new THREE.BoxGeometry(0.01, abH + 0.006, 0.01);
+  for (const px of [-abW / 2, abW / 2]) {
+    for (const pz of [-abD / 2, abD / 2]) {
+      const p = new THREE.Mesh(abPostGeo, abPostMat);
+      p.position.set(px, 0.028 + abH / 2, pz);
+      abGroup.add(p);
+    }
+  }
+
+  // Amber COPY card inside sandbox + cream ORIG sheet tucked safely outside back-right
+  const copyCard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.078, 0.068, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0xd98e46, emissive: 0x4d2808, emissiveIntensity: 0.3, roughness: 0.5 })
+  );
+  copyCard.position.set(-0.01, 0.078, 0.0);
+  copyCard.rotation.y = 0.12;
+  abGroup.add(copyCard);
+
+  const copyLabel = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.072, 0.028),
+    new THREE.MeshBasicMaterial({ map: createLabelTexture('COPY', '#9c561a', '#fff4e4', '#f2b872') })
+  );
+  copyLabel.position.set(-0.01, 0.078, 0.015);
+  copyLabel.rotation.y = 0.12;
+  abGroup.add(copyLabel);
+
+  const origCard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.068, 0.082, 0.012),
+    new THREE.MeshStandardMaterial({ color: 0xebe3d3, roughness: 0.85 })
+  );
+  origCard.position.set(0.085, 0.068, -0.092);
+  origCard.rotation.z = -0.08;
+  abGroup.add(origCard);
+
+  root.add(abGroup);
+  const abHit = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.26), new THREE.MeshBasicMaterial({ visible: false }));
+  abHit.position.set(0, 0.10, 0);
+  abGroup.add(abHit);
+  registerHit(abHit, 'agentboxx', [1.12, deskY + 0.22, -0.92]);
 
   // --- Wall Shelf with Game Controller & Boxes (Placeholder for Games) ---
   const shelfGroup = new THREE.Group();

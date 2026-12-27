@@ -24,6 +24,46 @@ function makeLink(href, label, primary = false) {
 export function renderSectionPanelContent(sectionId, bodyEl, tagEl) {
   bodyEl.innerHTML = '';
 
+  if (sectionId === 'agentboxx') {
+    const cfg = SITE_CONFIG.agentboxx;
+    tagEl.textContent = cfg.license;
+
+    const header = el('div');
+    header.append(
+      el('p', 'panel-eyebrow', cfg.eyebrow),
+      Object.assign(el('h2', 'panel-title', cfg.title), { id: 'section-panel-title' }),
+      el('p', 'panel-tagline', cfg.tagline)
+    );
+
+    const links = el('div', 'panel-links');
+    links.append(
+      makeLink(cfg.repoUrl, 'GitHub repository ↗', true),
+      makeLink(cfg.securityUrl, 'SECURITY.md ↗'),
+      makeLink(cfg.designUrl, 'DESIGN.md ↗')
+    );
+
+    const notice = el('div', 'security-notice');
+    notice.append(
+      el('strong', null, 'Honest limits'),
+      el('p', null, cfg.limitsNotice)
+    );
+
+    const summary = el('p', 'panel-summary', cfg.summary);
+
+    const dl = el('dl', 'facts-list');
+    const cmdDt = el('dt', null, 'Quick start (CLI & GUI)');
+    const cmdDd = el('dd');
+    cmdDd.append(el('pre', 'code-block', cfg.commands.join('\n')));
+    dl.append(cmdDt, cmdDd);
+
+    for (const fact of cfg.facts) {
+      dl.append(el('dt', null, fact.label), el('dd', null, fact.value));
+    }
+
+    bodyEl.append(header, links, notice, summary, dl);
+    return true;
+  }
+
   if (sectionId === 'photos') {
     const cfg = SITE_CONFIG.photos;
     tagEl.textContent = 'External link';
